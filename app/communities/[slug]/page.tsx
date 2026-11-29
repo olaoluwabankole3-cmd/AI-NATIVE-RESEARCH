@@ -386,7 +386,7 @@ export default function CommunityPage() {
         {!privateLocked && <nav className="converge-community-section-nav" aria-label="Community sections">
           <a href="#community-conversations" onClick={() => setFilter("ALL")} className={filter === "ALL" ? "is-active" : ""} aria-current={filter === "ALL" ? "location" : undefined}>All <span>{topics.length}</span></a>
           <a href="#community-conversations" onClick={() => setFilter("DISCUSSION")} className={filter === "DISCUSSION" ? "is-active" : ""} aria-current={filter === "DISCUSSION" ? "location" : undefined}>Discussions <span>{discussionCount}</span></a>
-          {community.purpose!=="TRAINING"&&<a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>}{community.purpose==="TRAINING"&&<><a href="#training-curriculum">Curriculum</a><a href="#training-ai-tutor">AI tutor</a><a href="#training-assessments">Assignments</a></>}
+          {community.purpose!=="TRAINING"&&<a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>}{community.purpose==="TRAINING"&&<><a href="#training-curriculum">Curriculum</a><a href="#training-ai-tutor">AI tutor</a><a href="#training-assessments">Assignments</a><a href="#training-learning-analytics">Learning progress</a></>}
           {currentIsMember && !isBanned && <a href="#community-call" className="converge-community-section-nav__call">Group call <span aria-hidden="true">↗</span></a>}
         </nav>}
 
