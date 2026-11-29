@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useState,type FormEvent } from "react";
+import { TrainingAssessments } from "@/components/training-assessments";
 import { TrainingTutor } from "@/components/training-tutor";
 type Module={id:string;title:string;objectives:string;material:string;position:number;covered:boolean};
 const blank={title:"",objectives:"",material:"",position:1,covered:false};
@@ -67,5 +68,6 @@ export function TrainingCurriculum({communityId}:{communityId:string}){
     {message&&<p role="status" className="mt-3 text-xs text-emerald-100">{message}</p>}
   </section>
   {!loading&&!error&&<TrainingTutor key={communityId} communityId={communityId} modules={modules}/>}
+  {!loading&&!error&&<TrainingAssessments key={communityId+"-assessments"} communityId={communityId} modules={modules}/>}
   </>;
 }
