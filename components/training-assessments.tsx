@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
+import { TrainingFeedbackAssistant } from "@/components/training-learning-analytics";
 import {progressSummary,type Assessment,type AssessmentKind,type Submission,type QuizQuestion} from "@/lib/training-assessments";
 type Module={id:string;title:string;position:number;covered:boolean};
 const blankQuestion=():QuizQuestion=>({prompt:"",options:["","","",""],correctIndex:0,explanation:""});
@@ -123,6 +124,7 @@ export function TrainingAssessments({communityId,modules}:{communityId:string;mo
      {submissions.map(s=><div key={s.id} className="mt-3 rounded-lg border border-white/10 p-3">
       <p className="break-words text-sm font-semibold">{s.studentName??s.student_id??"Student"}</p><p className="mt-1 text-xs text-white/50">{new Date(s.created_at).toLocaleString()}</p>
       {active.kind==="ASSIGNMENT"?<p className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words text-sm text-white/80">{s.body}</p>:<p className="mt-2 text-xs text-white/70">Answers: {s.answers.map(n=>n+1).join(", ")}</p>}
+      {active.kind==="ASSIGNMENT"&&!s.grade&&<TrainingFeedbackAssistant key={s.id+"-feedback"} communityId={communityId} submissionId={s.id} owner={true}/>}
       {s.grade?<div className="mt-3 text-sm"><p className="font-semibold">{s.grade.points} / {active.max_points}</p><p className="mt-1 whitespace-pre-wrap break-words text-xs text-white/65">{s.grade.feedback}</p></div>:active.kind==="ASSIGNMENT"&&(grading===s.id?<form onSubmit={grade} className="mt-3 space-y-2">
         <label className="block text-xs">Award points<input className={input} type="number" min={0} max={active.max_points} required value={points} onChange={e=>{setPoints(Number(e.target.value));setGradeConfirm(false);}}/></label>
         <label className="block text-xs">Feedback<textarea className={input} rows={3} required maxLength={6000} value={feedback} onChange={e=>{setFeedback(e.target.value);setGradeConfirm(false);}}/></label>
@@ -132,6 +134,7 @@ export function TrainingAssessments({communityId,modules}:{communityId:string;mo
      </div>)}
     </>:current?<div className="mt-4 rounded-lg border border-white/10 p-3">
      <p className="text-sm font-semibold">{current.grade?"Your result":"Submitted · awaiting lecturer review"}</p>
+     {active.kind==="ASSIGNMENT"&&!current.grade&&<TrainingFeedbackAssistant key={current.id+"-consent"} communityId={communityId} submissionId={current.id} owner={false}/>}
      {current.grade&&<><p className="mt-2 text-2xl font-semibold">{current.grade.points} / {active.max_points}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm text-white/70">{current.grade.feedback}</p></>}
      {active.kind==="ASSIGNMENT"?<details className="mt-3"><summary className="cursor-pointer text-xs">Your submitted answer</summary><p className="mt-2 whitespace-pre-wrap break-words text-sm text-white/70">{current.body}</p></details>:<div className="mt-3 space-y-3">{(active.questions??[]).map((q,i)=><div key={i} className="rounded-lg border border-white/10 p-3 text-xs"><p className="font-semibold">{i+1}. {q.prompt}</p><p className="mt-1">Your answer: {q.options[current.answers[i]]}</p>{"correctIndex" in q&&<><p className="mt-1 text-emerald-200">Correct answer: {q.options[q.correctIndex]}</p><p className="mt-1 text-white/65">{q.explanation}</p></>}</div>)}</div>}
     </div>:closed?<p className="mt-4 text-sm text-amber-100">The submission deadline has passed.</p>:<form onSubmit={submit} className="mt-4 space-y-3">
