@@ -1,3 +1,4 @@
+import { buildTutorPrompt, parseTutorResult, type TrainingModule, type TutorMode } from "@/lib/training-tutor";
 import type { Agent } from "@/lib/agents";
 import { getRegisteredAgent, getRegisteredAgents } from "@/lib/agent-registry";
 
@@ -168,4 +169,23 @@ export async function runAgent(
     }
   }
   throw new Error("All configured AI providers failed: " + (providerErrors.join("; ") || "No provider returned a usable response."));
+}
+/** Dedicated classroom runtime. Never loads research artifacts or classroom chat history. */
+export async function runTrainingTutor(module:TrainingModule,mode:TutorMode,question:string,guidance:string) {
+  const providers=getProviders().slice(0,2);
+  const {system,user}=buildTutorPrompt(module,mode,question,guidance);
+  for(const provider of providers){
+    try{
+      const response=await fetch(provider.baseUrl.replace(/\/$/,"")+"/chat/completions",{
+        method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+provider.apiKey},
+        body:JSON.stringify({model:provider.model,temperature:0.3,max_tokens:1200,messages:[{role:"system",content:system},{role:"user",content:user}]}),
+        cache:"no-store",signal:AbortSignal.timeout(12000),
+      });
+      if(!response.ok)continue;
+      const payload=await response.json();
+      const result=parseTutorResult(payload?.choices?.[0]?.message?.content,module);
+      if(result)return {...result,provider:provider.name,model:provider.model};
+    }catch{/* Never expose provider errors or classroom content to the client. */}
+  }
+  throw new Error("The AI tutor could not produce a valid lesson response.");
 }
