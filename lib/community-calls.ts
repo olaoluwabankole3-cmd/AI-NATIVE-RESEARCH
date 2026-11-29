@@ -147,3 +147,14 @@ export async function endCloudflareMeeting(meetingId: string) {
     body: JSON.stringify({ status: "INACTIVE" }),
   });
 }
+
+/** Restricted human-media preset for a short-lived browser-hosted synthetic voice participant. */
+export async function issueCloudflareVoiceParticipantToken(meetingId:string,turnId:string){
+ const preset=process.env.CLOUDFLARE_REALTIMEKIT_AI_VOICE_PRESET;
+ if(!preset||preset===config().preset)throw new CommunityCallError("Dedicated AI voice preset required.");
+ const session=await getCloudflareSession(meetingId);
+ if(!session.active||session.expired||session.participants>=MAX_PARTICIPANTS)throw new CommunityCallError("No available live-call slot.",409);
+ const result=await request<{token:string}>("/meetings/"+checkMeetingId(meetingId)+"/participants",{method:"POST",body:JSON.stringify({custom_participant_id:"converge-ai-"+turnId,name:"Converge AI · Synthetic voice",preset_name:preset,token:{expires_on:new Date(Date.now()+120000).toISOString()}})});
+ if(typeof result.token!=="string"||!result.token)throw new CommunityCallError("Voice participant unavailable.");
+ return result.token;
+}
