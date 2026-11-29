@@ -18,7 +18,7 @@ export function learningSignals(modules:readonly LearningModule[],assessments:re
   }
   const assigned=related.filter(a=>a.kind==="ASSIGNMENT").length;
   const submitted=s.filter(x=>byAssessment.get(x.assessment_id)?.kind==="ASSIGNMENT").length;
-  const overdue=individual?related.filter(a=>a.kind==="ASSIGNMENT"&&a.due_at<=now&&!s.some(x=>x.assessment_id===a.id)).length:0;
+  const overdue=individual?related.filter(a=>a.kind==="ASSIGNMENT"&&Date.parse(a.due_at)<=Date.parse(now)&&!s.some(x=>x.assessment_id===a.id)).length:0;
   let recommendation="No scored work yet; gather more information before drawing conclusions.";
   if(!m.covered)recommendation="Upcoming module; follow the lecturer's course sequence.";
   else if(individual&&overdue)recommendation="Review missed deadlines and contact your lecturer about available next steps.";
