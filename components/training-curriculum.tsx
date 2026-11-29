@@ -1,5 +1,6 @@
 "use client";
 import { useEffect,useState,type FormEvent } from "react";
+import { TrainingTutor } from "@/components/training-tutor";
 type Module={id:string;title:string;objectives:string;material:string;position:number;covered:boolean};
 const blank={title:"",objectives:"",material:"",position:1,covered:false};
 const input="mt-1.5 w-full min-w-0 rounded-xl border border-white/15 bg-[#0b1110] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-200/60";
@@ -34,7 +35,7 @@ export function TrainingCurriculum({communityId}:{communityId:string}){
     }catch(e){setMessage(e instanceof Error?e.message:"Could not save module.");}
     finally{setSaving(false);}
   }
-  return <section id="training-curriculum" aria-labelledby="training-curriculum-title" className="mt-5 min-w-0 scroll-mt-24 rounded-2xl border border-emerald-200/15 bg-[#111a16] p-4 sm:p-6">
+  return <><section id="training-curriculum" aria-labelledby="training-curriculum-title" className="mt-5 min-w-0 scroll-mt-24 rounded-2xl border border-emerald-200/15 bg-[#111a16] p-4 sm:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3"><div>
       <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-200/70">Private classroom · Curriculum</p>
       <h2 id="training-curriculum-title" className="mt-1 text-xl font-semibold">Syllabus &amp; covered lessons</h2>
@@ -64,5 +65,7 @@ export function TrainingCurriculum({communityId}:{communityId:string}){
       <div className="mt-3 space-y-2 text-sm text-white/70"><p className="text-xs font-semibold text-emerald-200">Learning objectives</p><p className="whitespace-pre-wrap break-words">{m.objectives}</p><p className="text-xs font-semibold text-emerald-200">Study notes</p><p className="whitespace-pre-wrap break-words">{m.material||"No notes published yet."}</p>{canEdit&&<button type="button" className={button} disabled={saving} onClick={()=>start(m)}>Edit module / coverage</button>}</div>
     </details>)}</div>
     {message&&<p role="status" className="mt-3 text-xs text-emerald-100">{message}</p>}
-  </section>;
+  </section>
+  {!loading&&!error&&<TrainingTutor key={communityId} communityId={communityId} modules={modules}/>}
+  </>;
 }
