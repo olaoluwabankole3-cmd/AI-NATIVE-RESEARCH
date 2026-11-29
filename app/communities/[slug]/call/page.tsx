@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
+import { CommunityCallAI } from "@/components/community-call-ai";
 import { createClient } from "@/lib/supabase/client";
 
 type Community = { id: string; slug: string; name: string; created_by: string };
-type RoomView = { community: Community; canModerate: boolean; authToken: string };
+type RoomView = { community: Community; canModerate: boolean; isOwner: boolean; authToken: string };
 
 type RtkClient = { init: (config: {
   authToken: string;
@@ -15,6 +16,7 @@ type RtkClient = { init: (config: {
 }) => Promise<RtkMeetingInstance> };
 type RtkMeetingInstance = {
   leave?: () => Promise<void>;
+  self?: {roomJoined?: boolean};
 };
 type RtkWindow = Window & { RealtimeKitClient?: RtkClient };
 
@@ -55,7 +57,7 @@ function loadScript(src: string, isModule = false, signal?: AbortSignal) {
   });
 }
 
-function CloudflareGroupRoom({ authToken, onLeave }: { authToken: string; onLeave: () => void }) {
+function CloudflareGroupRoom({ authToken, onLeave, communityId, isOwner }: { authToken: string; onLeave: () => void; communityId: string; isOwner: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const meetingRef = useRef<RtkMeetingInstance | null>(null);
   const [error, setError] = useState("");
@@ -113,11 +115,13 @@ function CloudflareGroupRoom({ authToken, onLeave }: { authToken: string; onLeav
   }, [authToken]);
 
   return (
-    <section aria-label="Cloudflare community group call" className="mt-5 min-h-[450px] overflow-hidden rounded-2xl border border-emerald-200/15 bg-[#14221b] sm:min-h-[600px]">
+    <><section aria-label="Cloudflare community group call" className="mt-5 min-h-[450px] overflow-hidden rounded-2xl border border-emerald-200/15 bg-[#14221b] sm:min-h-[600px]">
       {connecting && <div role="status" className="grid min-h-64 place-items-center p-8 text-center text-sm text-white/60">Connecting securely to Cloudflare group calling…</div>}
       {error && <div className="p-7 text-sm text-red-200" role="alert">{error} <button type="button" onClick={onLeave} className="ml-2 underline">Return to community</button></div>}
       <div ref={container} className="h-[min(72dvh,820px)] min-h-[450px] w-full sm:h-[min(76dvh,920px)] sm:min-h-[600px]" />
     </section>
+    {isOwner&&!connecting&&!error&&<CommunityCallAI communityId={communityId} hostJoined={()=>meetingRef.current?.self?.roomJoined===true}/>}
+    </>
   );
 }
 
@@ -166,6 +170,7 @@ export default function CommunityCallPage() {
         }
         if (!cancelled) setView({
           community,
+          isOwner: community.created_by===user.id,
           canModerate: community.created_by === user.id ||
             membership?.role === "OWNER" || membership?.role === "MODERATOR",
           authToken: payload.authToken,
@@ -252,7 +257,7 @@ export default function CommunityCallPage() {
 
         {error && <p role="alert" className="mt-5 rounded-xl border border-red-300/20 bg-red-300/[0.06] p-4 text-sm text-red-100">{error}</p>}
         {loading && <div role="status" className="mt-7 grid min-h-60 place-items-center rounded-2xl border border-white/10 bg-[#14221b] p-8 text-center text-sm text-white/60">Checking membership and preparing your Cloudflare call…</div>}
-        {!loading && view && <CloudflareGroupRoom authToken={view.authToken} onLeave={leave} />}
+        {!loading && view && <CloudflareGroupRoom authToken={view.authToken} onLeave={leave} communityId={view.community.id} isOwner={view.isOwner} />}
         {!loading && !view && <div className="mt-7 rounded-2xl border border-white/10 bg-[#14221b] p-7 sm:p-10">
           <h2 className="text-lg font-semibold">Unable to open the community call</h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-white/55">Group calling requires an approved community membership and configured Cloudflare RealtimeKit access.</p>
