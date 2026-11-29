@@ -25,6 +25,8 @@ export async function POST(request: Request, { params }: Params) {
   if (!access.community) return NextResponse.json({ error: "Community not found." }, { status: 404 });
   if (!access.canParticipate) return NextResponse.json({ error: "Join this community before adding an AI specialist." }, { status: 403 });
 
+  if (access.community.purpose === "TRAINING") return NextResponse.json({error:"Research specialists are not available in training classrooms. Course-aware tutoring is not enabled yet."},{status:409});
+
   const { data: humanParticipant, error: membershipError } = await admin.from("topic_participants")
     .select("id").eq("topic_id", topicId).eq("participant_type", "HUMAN")
     .eq("user_id", user.id).maybeSingle();

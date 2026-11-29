@@ -11,6 +11,7 @@ type Community = {
   slug: string;
   description: string | null;
   visibility: "PUBLIC" | "PRIVATE";
+  purpose: "RESEARCH" | "TRAINING";
   created_by: string;
 };
 type Topic = {
@@ -46,6 +47,7 @@ export default function CommunitiesPage() {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [purpose, setPurpose] = useState<"RESEARCH" | "TRAINING">("RESEARCH");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FeedFilter>("LATEST");
@@ -58,7 +60,7 @@ export default function CommunitiesPage() {
     setLoading(true);
     try {
       const [{ data: communityData, error: communityError }, { data: topicData, error: topicError }] = await Promise.all([
-        supabase.from("communities").select("id, name, slug, description, visibility, created_by").order("created_at", { ascending: false }),
+        supabase.from("communities").select("id, name, slug, description, visibility, purpose, created_by").order("created_at", { ascending: false }),
         supabase.from("topics").select("id, title, body, type, created_at, community_id").order("created_at", { ascending: false }).limit(40),
       ]);
       if (communityError) throw communityError;
@@ -145,13 +147,14 @@ export default function CommunitiesPage() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw new Error("Your session has expired. Please sign in again.");
       const { data: community, error: communityError } = await supabase.from("communities")
-        .insert({ name: trimmedName, slug, description: trimmedDescription || null, visibility, members_can_create_topics: true, created_by: user.id })
-        .select("id, name, slug, description, visibility, created_by").single();
+        .insert({ name: trimmedName, slug, description: trimmedDescription || null, purpose, visibility: purpose === "TRAINING" ? "PRIVATE" : visibility, members_can_create_topics: true, created_by: user.id })
+        .select("id, name, slug, description, visibility, purpose, created_by").single();
       if (communityError) throw communityError;
       if (!community) throw new Error("The community could not be confirmed. Refresh before trying again.");
       setCommunities((current) => [community, ...current]);
-      setName(""); setDescription(""); setVisibility("PUBLIC"); setShowForm(false);
-      setMessage("Community created. Start a topic to open the conversation."); setMessageTone("success");
+      setJoinedCommunityIds(current => [...new Set([...current, community.id])]);
+      setName(""); setDescription(""); setVisibility("PUBLIC"); setPurpose("RESEARCH"); setShowForm(false);
+      setMessage("Community created. Open your community to get started."); setMessageTone("success");
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "Could not create the community. Your draft is saved here.");
       setMessageTone("error");
@@ -168,18 +171,18 @@ export default function CommunitiesPage() {
     <main className="converge-app-page converge-figma figma-research min-h-screen bg-[#0b1110] text-[#edf5ee]" data-mobile-creating={showForm ? "true" : "false"}>
       <SiteHeader />
       {showForm && <nav className="converge-create-mobile-back" aria-label="Create community navigation">
-        <button type="button" onClick={() => setShowForm(false)}>← Research</button>
+        <button type="button" onClick={() => setShowForm(false)}>← Communities</button>
         <strong>New community</strong>
       </nav>}
       <div className="figma-research-container mx-auto max-w-[1440px] px-4 pb-16 sm:px-7 lg:px-10">
         <div className="converge-research-primary">
         <div className="converge-page-intro flex flex-col gap-2 border-b border-white/[0.09] py-7 sm:py-9">
           <Link href="/communities" className="figma-research-desktop-logo" aria-label="Converge research home"><img src="/converge-header-lockup.svg" alt="Converge" width={175} height={41} /></Link>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200/80">CONVERGE / RESEARCH</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200/80">CONVERGE / COMMUNITIES</p>
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl"><span className="figma-research-title-mobile">Research</span><span className="figma-research-title-desktop">Research spaces</span></h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-white/50">Explore live questions, enter a research space, and turn discussion into evidence you can revisit.</p>
+              <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl"><span className="figma-research-title-mobile">Communities</span><span className="figma-research-title-desktop">Community spaces</span></h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-white/50">Find research communities and private training classrooms.</p>
             </div>
             <button type="button" aria-expanded={showForm} aria-controls="create-community-form" onClick={() => { setShowForm((value) => !value); setMessage(""); }} className="inline-flex w-fit items-center gap-2 rounded-lg bg-emerald-200 px-4 py-2.5 text-sm font-semibold text-[#0b1710] transition hover:bg-emerald-100">
               <span className="text-lg leading-none">{showForm ? "×" : "+"}</span><span className="figma-research-action-long">{showForm ? "Close form" : "New community"}</span><span className="figma-research-action-short">{showForm ? "Close" : "New"}</span>
@@ -189,11 +192,11 @@ export default function CommunitiesPage() {
 
         {showForm && <form id="create-community-form" onSubmit={handleCreate} className="mt-6 rounded-xl border border-emerald-200/20 bg-[#111a16] p-5 sm:p-7">
           <h2 className="text-lg font-semibold">Create a community</h2>
-          <p className="mt-1 text-sm text-white/45">Define a shared area of interest, inquiry, or work.</p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <p className="mt-1 text-sm text-white/45">Choose the purpose of this community before adding members.</p>
+          <fieldset className="mt-5"><legend className="text-xs font-semibold text-white/70">Community purpose</legend><div className="mt-2 grid gap-3 sm:grid-cols-2">{([{id:"RESEARCH",title:"Research",description:"Investigate questions, collaborate and examine evidence."},{id:"TRAINING",title:"Training",description:"Private classroom with syllabus, lessons and student discussions."}] as const).map(p=><label key={p.id} className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 "+(purpose===p.id?"border-emerald-200/60 bg-emerald-200/5":"border-white/10")}><input className="mt-1 accent-emerald-200" type="radio" name="purpose" value={p.id} checked={purpose===p.id} onChange={()=>{setPurpose(p.id);if(p.id==="TRAINING")setVisibility("PRIVATE");}}/><span><strong className="block text-sm">{p.title}</strong><span className="mt-1 block text-xs leading-5 text-white/50">{p.description}</span></span></label>)}</div></fieldset><div className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Community name</span><input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} placeholder="e.g. AI Safety Research" className="w-full rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50" /></label>
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Description</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} maxLength={500} placeholder="What should people explore here?" className="w-full resize-y rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50" /></label>
-            <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Who can access this community?</span><select value={visibility} onChange={(event) => setVisibility(event.target.value as "PUBLIC" | "PRIVATE")} className="w-full rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50"><option value="PUBLIC">Public — anyone can join</option><option value="PRIVATE">Private — approval required</option></select><span className="mt-2 block text-xs leading-5 text-white/35">{visibility === "PUBLIC" ? "Anyone can discover, join, and view topics." : "People must request approval before they can see topics or discussions."}</span></label>
+            <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Who can access this community?</span><select value={purpose==="TRAINING"?"PRIVATE":visibility} disabled={purpose==="TRAINING"} onChange={(event) => setVisibility(event.target.value as "PUBLIC" | "PRIVATE")} className="w-full rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50"><option value="PUBLIC">Public — anyone can join</option><option value="PRIVATE">Private — approval required</option></select><span className="mt-2 block text-xs leading-5 text-white/35">{purpose==="TRAINING"?"Training is always private. Only approved students can enter the classroom.":visibility === "PUBLIC" ? "Anyone can discover, join, and view topics." : "People must request approval before they can see topics or discussions."}</span></label>
           </div>
           <div className="mt-4 flex flex-wrap gap-3"><button disabled={creating} className="rounded-lg bg-emerald-200 px-4 py-2.5 text-sm font-semibold text-[#0b1710] disabled:opacity-50">{creating ? "Creating…" : "Create community"}</button><button type="button" onClick={() => setShowForm(false)} className="px-3 py-2.5 text-sm text-white/50 hover:text-white">Cancel</button></div>
         </form>}
@@ -254,7 +257,7 @@ export default function CommunitiesPage() {
                       </span>
                     </span>
                     <span className="converge-community-landing__meta">
-                      <span>{joined ? "Joined" : community.visibility === "PRIVATE" ? "Private" : "Explore"}</span>
+                      <span>{community.purpose === "TRAINING" ? "Training · Private" : joined ? "Joined" : community.visibility === "PRIVATE" ? "Private" : "Explore"}</span>
                       <span className="converge-community-landing__chevron" aria-hidden="true">›</span>
                     </span>
                   </Link>

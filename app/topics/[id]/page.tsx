@@ -24,6 +24,7 @@ type Community = {
   name: string;
   slug: string;
   visibility: "PUBLIC" | "PRIVATE";
+  purpose: "RESEARCH" | "TRAINING";
   created_by: string;
 };
 
@@ -258,7 +259,7 @@ export default function TopicPage() {
     ] = await Promise.all([
       supabase
         .from("communities")
-        .select("id, name, slug, visibility, created_by")
+        .select("id, name, slug, visibility, purpose, created_by")
         .eq("id", topicData.community_id)
         .single(),
       supabase
@@ -377,7 +378,7 @@ export default function TopicPage() {
     const communityAgents: Agent[] = communityAgentsResponse.ok && Array.isArray(communityAgentsPayload?.agents)
       ? communityAgentsPayload.agents as Agent[]
       : [];
-    const registeredAgents = [...platformAgents, ...communityAgents.filter((agent) => !platformAgents.some((platformAgent) => platformAgent.id === agent.id))];
+    const registeredAgents = communityData.purpose==="TRAINING"?[]:[...platformAgents, ...communityAgents.filter((agent) => !platformAgents.some((platformAgent) => platformAgent.id === agent.id))];
     setAgents(registeredAgents);
 
     const participantMap = new Map(participants.map((participant) => [participant.id, participant]));
@@ -703,7 +704,7 @@ export default function TopicPage() {
             <div className="figma-topic-mobile-menu-panel">
               <Link href={`/communities/${community.slug}`}>View {community.name}</Link>
               {topic.type === "RESEARCH" && currentParticipantId && <button type="button" onClick={() => setMobileSection("evidence")}>Open evidence record</button>}
-              {isCommunityMember && <button type="button" onClick={() => setShowAgentPicker(true)}>Add AI specialist</button>}
+              {isCommunityMember && community.purpose!=="TRAINING" && <button type="button" onClick={() => setShowAgentPicker(true)}>Add AI specialist</button>}
               {(community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || (isCommunityMember && topic.created_by === currentUserId)) && (
                 <button type="button" onClick={() => void handleDeleteTopic()} disabled={deletingTopic} className="figma-topic-delete">
                   {deletingTopic ? "Deleting…" : "Delete topic"}
@@ -739,7 +740,7 @@ export default function TopicPage() {
           </nav>
 
           <article className="converge-topic-hero mt-5 rounded-2xl border border-white/10 bg-[#0b1714] p-6 sm:p-8">
-            <p className="figma-topic-eyebrow">{topic.type === "RESEARCH" ? "RESEARCH ROOM" : "DISCUSSION"} · {community.name}</p>
+            <p className="figma-topic-eyebrow">{community.purpose==="TRAINING"?"CLASSROOM":topic.type === "RESEARCH" ? "RESEARCH ROOM" : "DISCUSSION"} · {community.name}</p>
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs font-medium text-emerald-200">
                 {topic.type === "RESEARCH" ? "Research" : "Discussion"}
@@ -803,11 +804,11 @@ export default function TopicPage() {
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold">Discussion</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-white/45">
-                  Replies from members and invited AI specialists.
+                  {community.purpose==="TRAINING"?"Class discussion with lecturers and students.":"Replies from members and invited AI specialists."}
                 </p>
               </div>
 
-              {isCommunityMember ? (
+              {isCommunityMember && community.purpose!=="TRAINING" ? (
                 <button
                   type="button"
                   onClick={() => setShowAgentPicker((open) => !open)}
@@ -823,11 +824,11 @@ export default function TopicPage() {
             <div className="converge-room-participants" aria-label="Research room participants">
               <span>{humanParticipantCount} {humanParticipantCount === 1 ? "member" : "members"}</span>
               <span aria-hidden="true">·</span>
-              <span>{participatingAgents.length} AI {participatingAgents.length === 1 ? "specialist" : "specialists"}</span>
+              {community.purpose!=="TRAINING"&&<span>{participatingAgents.length} AI {participatingAgents.length === 1 ? "specialist" : "specialists"}</span>}
               {participatingAgents.length > 0 && <span className="converge-room-agent-label">AI participants are labelled in replies</span>}
             </div>
 
-            {showAgentPicker && (
+            {showAgentPicker && community.purpose!=="TRAINING" && (
               <div id="converge-agent-picker" className="mt-4 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.025] p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>

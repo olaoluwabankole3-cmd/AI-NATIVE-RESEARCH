@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TrainingCurriculum } from "@/components/training-curriculum";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +14,7 @@ type Community = {
   slug: string;
   description: string | null;
   visibility: "PUBLIC" | "PRIVATE";
+  purpose: "RESEARCH" | "TRAINING";
   created_by: string;
   members_can_create_topics: boolean;
 };
@@ -92,7 +94,7 @@ export default function CommunityPage() {
     }
 
     const { data: communityData, error: communityError } = await supabase.from("communities")
-      .select("id, name, slug, description, visibility, created_by, members_can_create_topics")
+      .select("id, name, slug, description, visibility, purpose, created_by, members_can_create_topics")
       .eq("slug", params.slug).maybeSingle();
 
     if (communityError || !communityData) {
@@ -311,7 +313,7 @@ export default function CommunityPage() {
       return;
     }
     const { data: topic, error } = await supabase.from("topics").insert({
-      community_id: community.id, title: trimmedTitle, body: trimmedBody, type, created_by: user.id,
+      community_id: community.id, title: trimmedTitle, body: trimmedBody, type: community.purpose === "TRAINING" ? "DISCUSSION" : type, created_by: user.id,
     }).select("id, title, body, type, created_at, created_by").single();
     if (error) {
       setMessage(error.message.includes("row-level security")
@@ -355,14 +357,14 @@ export default function CommunityPage() {
             <span className="converge-community-head__avatar" aria-hidden="true">{community.name.charAt(0).toUpperCase()}</span>
             <div className="converge-community-head__details">
               <div className="converge-community-head__eyebrow">
-                <span>Community</span>
+                <span>{community.purpose==="TRAINING"?"Training classroom":"Research community"}</span>
                 <span className="converge-community-head__privacy">{community.visibility === "PRIVATE" ? "Private" : "Public"}</span>
               </div>
               <h1>{community.name}</h1>
-              <p className="converge-community-head__description">{community.description || "A shared space for discussion, evidence and research."}</p>
+              <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":"A shared space for discussion, evidence and research.")}</p>
               <div className="converge-community-head__meta">
                 {(community.visibility === "PUBLIC" || isOwner) && <span>{memberCount} {memberCount === 1 ? "member" : "members"}</span>}
-                {!privateLocked && <><span>{discussionCount} discussions</span><span>{researchCount} research rooms</span></>}
+                {!privateLocked && <><span>{discussionCount} discussions</span>{community.purpose!=="TRAINING"&&<span>{researchCount} research rooms</span>}</>}
                 {isOwner && <span className="converge-community-head__owner">You manage this community</span>}
               </div>
             </div>
@@ -370,7 +372,7 @@ export default function CommunityPage() {
           <div className="converge-community-head__actions">
             {!currentIsMember && community.visibility === "PUBLIC" && <button type="button" disabled={joining} onClick={() => void handleJoinPublic()} className="converge-community-action converge-community-action--primary">{joining ? "Joining…" : "Join community"}</button>}
             {privateLocked && !isBanned && joinRequest?.status !== "PENDING" && <button type="button" onClick={() => setShowRequestForm((value) => !value)} className="converge-community-action converge-community-action--primary">{showRequestForm ? "Cancel request" : "Request access"}</button>}
-            {canCreateTopic && <button type="button" onClick={() => { setShowForm((value) => !value); setMessage(""); }} aria-expanded={showForm} aria-controls="create-topic-form" className="converge-community-action converge-community-action--primary"><span aria-hidden="true">{showForm ? "×" : "+"}</span>{showForm ? "Cancel" : "New discussion"}</button>}
+            {canCreateTopic && <button type="button" onClick={() => { setShowForm((value) => !value); setMessage(""); }} aria-expanded={showForm} aria-controls="create-topic-form" className="converge-community-action converge-community-action--primary"><span aria-hidden="true">{showForm ? "×" : "+"}</span>{showForm ? "Cancel" : community.purpose==="TRAINING"?"New class discussion":"New discussion"}</button>}
             {(isOwner || memberRole === "OWNER" || memberRole === "MODERATOR") && <details className="converge-community-manage-menu">
               <summary aria-label="Community management options" className="converge-community-action">Manage <span aria-hidden="true">⋯</span>{pendingRequestCount > 0 && isOwner && <span className="converge-community-manage-menu__count">{pendingRequestCount}</span>}</summary>
               <div className="converge-community-manage-menu__links">
@@ -384,10 +386,11 @@ export default function CommunityPage() {
         {!privateLocked && <nav className="converge-community-section-nav" aria-label="Community sections">
           <a href="#community-conversations" onClick={() => setFilter("ALL")} className={filter === "ALL" ? "is-active" : ""} aria-current={filter === "ALL" ? "location" : undefined}>All <span>{topics.length}</span></a>
           <a href="#community-conversations" onClick={() => setFilter("DISCUSSION")} className={filter === "DISCUSSION" ? "is-active" : ""} aria-current={filter === "DISCUSSION" ? "location" : undefined}>Discussions <span>{discussionCount}</span></a>
-          <a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>
+          {community.purpose!=="TRAINING"&&<a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>}{community.purpose==="TRAINING"&&<><a href="#training-curriculum">Curriculum</a><a href="#training-ai-tutor">AI tutor</a><a href="#training-assessments">Assignments</a><a href="#training-learning-analytics">Learning progress</a></>}
           {currentIsMember && !isBanned && <a href="#community-call" className="converge-community-section-nav__call">Group call <span aria-hidden="true">↗</span></a>}
         </nav>}
 
+        {community.purpose==="TRAINING"&&!privateLocked&&currentIsMember&&<TrainingCurriculum key={community.id} communityId={community.id} />}
         {!privateLocked && organizerTopic && <section className="converge-community-organizer" aria-label="Latest topic from the community owner">
           <div className="converge-community-organizer__symbol" aria-hidden="true">✦</div>
           <div className="converge-community-organizer__body">
@@ -412,7 +415,7 @@ export default function CommunityPage() {
         {privateLocked && <section className={"mt-8 max-w-3xl rounded-2xl border p-6 sm:p-9 " + (isBanned ? "border-red-300/20 bg-red-300/[0.035]" : "border-amber-200/15 bg-amber-200/[0.035]")}>
           <div className={"grid size-12 place-items-center rounded-xl border text-xl " + (isBanned ? "border-red-200/20 bg-red-200/[0.06] text-red-100" : "border-amber-200/20 bg-amber-200/[0.06] text-amber-100/80")}>▣</div>
           <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-100/65">{isBanned ? "Community access restricted" : "Private community"}</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">{isBanned ? "You can no longer access this community." : "The research stays inside this community."}</h2>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">{isBanned ? "You can no longer access this community." : community.purpose==="TRAINING"?"The classroom stays private.":"The research stays inside this community."}</h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">{isBanned ? "A community owner or moderator has blocked your membership. You cannot join or request access unless the community owner lifts the block." : "You can see this community description, but its topics, discussions, replies, and saved research remain hidden until the owner approves your membership request."}</p>
           {!isBanned && (joinRequest?.status === "PENDING" ? <p className="mt-5 inline-flex items-center rounded-lg border border-amber-200/15 px-3 py-2 text-sm text-amber-100/80">Request sent · awaiting owner review</p> : joinRequest?.status === "REJECTED" ? <p className="mt-5 text-sm text-white/50">Your previous request was declined. You may submit a new request.</p> : <p className="mt-5 text-xs text-white/35">Access is granted individually by the community owner.</p>)}
         </section>}
@@ -423,7 +426,7 @@ export default function CommunityPage() {
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Topic title</span><input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={180} placeholder="Ask a question or state the problem" className="w-full rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50" /></label>
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Context and opening question</span><textarea value={body} onChange={(event) => setBody(event.target.value)} required rows={5} maxLength={12000} placeholder="Share background, what you already know, evidence, and what you want to understand…" className="w-full resize-y rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm leading-6 outline-none focus:border-emerald-200/50" /></label>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Topic type</span><select value={type} onChange={(event) => setType(event.target.value as "DISCUSSION" | "RESEARCH")} className="min-w-44 rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50"><option value="DISCUSSION">Discussion</option><option value="RESEARCH">Research</option></select></label>
+              <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Topic type</span><select value={community.purpose==="TRAINING"?"DISCUSSION":type} disabled={community.purpose==="TRAINING"} onChange={(event) => setType(event.target.value as "DISCUSSION" | "RESEARCH")} className="min-w-44 rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50"><option value="DISCUSSION">Discussion</option>{community.purpose!=="TRAINING"&&<option value="RESEARCH">Research</option>}</select></label>
               <button disabled={creating} className="rounded-lg bg-emerald-200 px-4 py-3 text-sm font-semibold text-[#0b1710] disabled:opacity-50">{creating ? "Publishing…" : "Publish topic"}</button>
             </div>
           </div>
@@ -449,7 +452,7 @@ export default function CommunityPage() {
                 {search && <button type="button" aria-label="Clear community search" onClick={() => setSearch("")}>×</button>}
               </label>
               <div className="converge-community-conversations__filters" role="group" aria-label="Filter community conversations">
-                {([{ id:"ALL",label:"All" },{ id:"DISCUSSION",label:"Discussions" },{ id:"RESEARCH",label:"Research" }] as { id:TopicFilter; label:string }[]).map((item) =>
+                {([{ id:"ALL",label:"All" },{ id:"DISCUSSION",label:"Discussions" },{ id:"RESEARCH",label:"Research" }] as { id:TopicFilter; label:string }[]).filter(item=>community.purpose!=="TRAINING"||item.id!=="RESEARCH").map((item) =>
                   <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>
                 )}
               </div>
@@ -471,7 +474,7 @@ export default function CommunityPage() {
                   <Link href={"/topics/" + topic.id} className="converge-community-conversation__link">
                     <span className={"converge-community-conversation__avatar " + (topic.type === "RESEARCH" ? "is-research" : "is-discussion")} aria-hidden="true">{topic.type === "RESEARCH" ? "✦" : "◌"}</span>
                     <span className="converge-community-conversation__content">
-                      <span className="converge-community-conversation__meta">{topic.type === "RESEARCH" ? "Research room" : "Group discussion"}{recentReply && <span> · Newest reply</span>}</span>
+                      <span className="converge-community-conversation__meta">{topic.type === "RESEARCH" ? "Research room" : community.purpose==="TRAINING"?"Class discussion":"Group discussion"}{recentReply && <span> · Newest reply</span>}</span>
                       <strong>{topic.title}</strong>
                       <span className="converge-community-conversation__preview">{recentReply?.body || topic.body}</span>
                     </span>
@@ -485,7 +488,7 @@ export default function CommunityPage() {
             </div>}
           </section>
           <aside className="converge-community-info-aside space-y-4">
-            <section className="rounded-xl border border-white/[0.09] bg-white/[0.018] p-5"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/75">About this space</p><h2 className="mt-3 text-base font-semibold">{community.name}</h2><p className="mt-2 text-sm leading-6 text-white/45">{community.description || "A shared space for thoughtful discussion and research."}</p><div className="mt-4 border-t border-white/[0.08] pt-4"><div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Access</span><span className="font-medium text-white/75">{community.visibility === "PUBLIC" ? "Open to join" : "Private"}</span></div>{(community.visibility === "PUBLIC" || isOwner) && <div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Members</span><span className="font-medium text-white/75">{memberCount}</span></div>}<div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Topics</span><span className="font-medium text-white/75">{topics.length}</span></div><div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Topic creation</span><span className="font-medium text-white/75">{community.members_can_create_topics ? "Members allowed" : "Owner only"}</span></div></div></section>
+            <section className="rounded-xl border border-white/[0.09] bg-white/[0.018] p-5"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200/75">About this space</p><h2 className="mt-3 text-base font-semibold">{community.name}</h2><p className="mt-2 text-sm leading-6 text-white/45">{community.description || (community.purpose==="TRAINING"?"Private learning community.":"A shared space for thoughtful discussion and research.")}</p><div className="mt-4 border-t border-white/[0.08] pt-4"><div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Access</span><span className="font-medium text-white/75">{community.visibility === "PUBLIC" ? "Open to join" : "Private"}</span></div>{(community.visibility === "PUBLIC" || isOwner) && <div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Members</span><span className="font-medium text-white/75">{memberCount}</span></div>}<div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Topics</span><span className="font-medium text-white/75">{topics.length}</span></div><div className="flex items-center justify-between py-1.5 text-xs"><span className="text-white/40">Topic creation</span><span className="font-medium text-white/75">{community.members_can_create_topics ? "Members allowed" : "Owner only"}</span></div></div></section>
 
 
             {isOwner && <Link href={"/communities/" + community.slug + "/settings"} className="block rounded-xl border border-white/[0.09] p-4 text-sm font-medium text-white/70 transition hover:border-emerald-200/25 hover:text-emerald-100">Manage community settings →</Link>}

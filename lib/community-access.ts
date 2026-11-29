@@ -10,6 +10,7 @@ export type CommunityAccess = {
   name: string;
   slug: string;
   visibility: "PUBLIC" | "PRIVATE";
+  purpose: "RESEARCH" | "TRAINING";
   created_by: string;
   members_can_create_topics: boolean;
 };
@@ -28,7 +29,7 @@ export async function getCommunityAccess(
 ) {
   const { data: community, error: communityError } = await admin
     .from("communities")
-    .select("id, name, slug, visibility, created_by, members_can_create_topics")
+    .select("id, name, slug, visibility, purpose, created_by, members_can_create_topics")
     .eq("id", communityId)
     .maybeSingle();
   if (communityError || !community) return { community: null, isOwner: false, isMember: false, canRead: false, canParticipate: false, canCreateTopic: false, error: communityError };
