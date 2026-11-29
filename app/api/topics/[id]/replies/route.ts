@@ -76,6 +76,8 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: postError?.message || "Could not publish your reply." }, { status: 500 });
   }
 
+  if (communityAccess.community.purpose === "TRAINING") return NextResponse.json({humanPost,agentPosts:[],selectedAgentIds:[],failures:[],warnings:[]});
+
   const warnings: string[] = [];
   const { data: allParticipants, error: allParticipantsError } = await admin
     .from("topic_participants")
