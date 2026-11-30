@@ -64,6 +64,8 @@ export default function DirectConversationPage() {
   const [sending, setSending] = useState(false);
   const [sendFeedback, setSendFeedback] = useState<"idle" | "sent" | "failed">("idle");
   const [calling, setCalling] = useState(false);
+  const [nativeReady,setNativeReady]=useState(false);
+  useEffect(()=>{if(!voiceCallsEnabled)return;const c=new AbortController();void fetch("/api/native-personal-calls",{cache:"no-store",signal:c.signal}).then(async r=>{if(r.ok){const p=await r.json();if(!c.signal.aborted)setNativeReady(p.configured===true);}}).catch(()=>undefined);return()=>c.abort();},[]);
   const [pageError, setPageError] = useState("");
   const [threadUnavailable, setThreadUnavailable] = useState(false);
 
@@ -254,6 +256,11 @@ export default function DirectConversationPage() {
     setPageError("");
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("Calls require HTTPS and a compatible browser.");
+      if(nativeReady){
+        const response=await fetch("/api/native-personal-calls",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId,kind}),cache:"no-store"});
+        const payload=await response.json();if(!response.ok||typeof payload.id!=="string")throw Error(payload.error||"Could not start native call.");
+        router.push("/calls/"+payload.id);return;
+      }
       const { data: callId, error: callError } = kind === "video"
         ? await supabase.rpc("start_video_call", { p_conversation_id: conversationId })
         : await supabase.rpc("start_voice_call", { p_conversation_id: conversationId });
