@@ -1,0 +1,40 @@
+name: Native media acceptance
+on:
+  pull_request:
+    paths:
+      - 'infra/testing/**'
+      - 'infra/media/**'
+      - 'infra/ai-media/**'
+      - '.github/workflows/native-media-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-media-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rtc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Verify browser SDK package installation
+        run: node infra/media/install-client.mjs
+      - name: Install isolated Python RTC SDK
+        run: |
+          python3 -m venv /tmp/converge-test-venv
+          /tmp/converge-test-venv/bin/pip install -r infra/ai-media/requirements.txt numpy==2.2.6
+      - name: Run mocked speech-worker tests
+        run: |
+          source /tmp/converge-test-venv/bin/activate
+          python -m unittest discover -s infra/voice -p 'test_*.py'
+          python -m unittest discover -s infra/hearing -p 'test_*.py'
+      - name: Real independent media publication and reception
+        run: |
+          source /tmp/converge-test-venv/bin/activate
+          bash infra/testing/run-media-smoke.sh

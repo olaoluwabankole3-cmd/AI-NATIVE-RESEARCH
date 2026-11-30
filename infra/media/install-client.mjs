@@ -9,7 +9,7 @@ const npm=process.platform==="win32"?"npm.cmd":"npm";
 execFileSync(npm,["install","--prefix",dest,"--save-exact","--ignore-scripts","--no-audit","--no-fund","livekit-client@2.25.0"],{stdio:"inherit",shell:process.platform==="win32"});
 const pkg=resolve(dest,"node_modules/livekit-client");
 if(JSON.parse(readFileSync(resolve(pkg,"package.json"),"utf8")).version!=="2.25.0")throw Error("Unexpected SDK version");
-const source=resolve(pkg,"dist/livekit-client.umd.min.js");
+const source=resolve(pkg,"dist/livekit-client.umd.js");
 if(!existsSync(source))throw Error("Pinned UMD bundle not found.");
 mkdirSync(resolve(root,"public/vendor"),{recursive:true});
 copyFileSync(source,resolve(root,"public/vendor/livekit-client-2.25.0.umd.min.js"));

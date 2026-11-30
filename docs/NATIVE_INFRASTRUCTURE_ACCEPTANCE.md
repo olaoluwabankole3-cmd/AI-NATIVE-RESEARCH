@@ -1,0 +1,9 @@
+# Native infrastructure acceptance
+The original Build workflow uses placeholder Supabase credentials and cannot prove media delivery. This separate workflow tests actual local LiveKit with disposable credentials, installs the exact browser SDK package, runs Python fixture tests, and exercises two independent RTC connections: the real synthetic media worker publishes a deterministic PCM tone and a second Python SDK participant verifies non-silent samples and subsequent worker disconnection. This is not a test of human browser microphone/camera, speech models, production ICE/TURN, or end-to-end authenticated research workflow. The runner and test secrets are disposable; never point this harness at production.
+Run on an isolated Linux host with Docker, Node 24, Python 3.11+ (compatible wheels required), curl and installed infra/ai-media requirements. Run node infra/media/install-client.mjs and bash infra/testing/run-media-smoke.sh. The script refuses to overwrite local config/fixture files and cleans up test container and files. It assumes ports 7880/7881/7882/8767 are free.
+Remaining release gates:
+- Actual Kokoro and Whisper offline model tests (all voices, speech accuracy, silence, CPU latency).
+- Local reasoning runtime and grounded output validation with actual model.
+- Separate development database and ordered migration/permission tests. Do not reuse unrelated medical project or production.
+- Two real devices on distinct networks: personal audio/video, conference audio/video, screen sharing, reconnect, TURN, moderation, host approval and stop, complete hearing→reasoning→voice→AI broadcast. Record performance and security evidence.
+- Provision persistent private worker compute and trusted WSS/TLS/UDP routing, with resource budgets approved in advance. Do not move existing Cloudflare calls until these gates pass.
