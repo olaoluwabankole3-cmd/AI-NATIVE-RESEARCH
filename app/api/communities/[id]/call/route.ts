@@ -39,6 +39,11 @@ function accessError(status: number) {
 }
 function providerError(error: unknown) {
   if (error instanceof CommunityCallError && error.status === 409) return reject(error.message, 409);
+  if (error instanceof CommunityCallError) {
+    console.warn("[community-call] service failure", { status: error.status, category: error.message });
+    return reject(error.message, error.status === 404 ? 503 : error.status);
+  }
+  console.warn("[community-call] unexpected failure", { category: error instanceof Error ? error.name : "unknown" });
   return reject("Community call service temporarily unavailable.", 503);
 }
 function requestOriginOkay(request: Request) {
