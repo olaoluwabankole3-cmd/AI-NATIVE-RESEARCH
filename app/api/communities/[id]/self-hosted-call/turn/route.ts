@@ -50,7 +50,7 @@ export async function POST(request:Request,{params}:Params){
   const pending=await admin.from("native_ai_turns").update({cancel_requested:true,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PREPARING").select("id").maybeSingle();
   const stopped=await admin.from("native_ai_turns").update({state:"CANCELLED",cancel_requested:true,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).in("state",["READY","PLAYING"]).select("id").maybeSingle();
   if(pending.error||stopped.error)return reply({error:"Cancellation could not be confirmed."},503);
-  const cleanup=await cleanupAI();
+  const cleanup=(!pending.data&&!stopped.data)?false:await cleanupAI();
   return reply({cancelRequested:!!pending.data||!!stopped.data,cleanupConfirmed:cleanup});
  }
  if(p.action==="finish"){
@@ -76,19 +76,21 @@ export async function POST(request:Request,{params}:Params){
  }
  if(p.action==="broadcast"){
   if(!worker||!media||p.attested!==true)return reply({error:"AI broadcasting disabled or notice not confirmed."},403);
+  let claimedHere=false;
   try{
    const people=await listSessionParticipants(media,sessionId);
    if(!people.some(x=>x.identity==="member-"+owner)||people.length>=10||people.some(x=>x.identity.startsWith("converge-ai-")))return reply({error:"Join the room as host and leave a free participant slot."},409);
    const deadline=new Date(Math.min(Date.parse(s.expires_at),Date.now()+35000)).toISOString();
    const claimed=await admin.from("native_ai_turns").update({state:"PLAYING",lease_until:deadline,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","READY").eq("cancel_requested",false).gt("lease_until",new Date().toISOString()).select("id").maybeSingle();
    if(claimed.error||!claimed.data)return reply({error:"Turn expired or already used."},409);
+   claimedHere=true;
    const fresh=await session(),access=await getCommunityAccess(admin,id,owner);
    if(!fresh||fresh.ended_at||Date.parse(fresh.expires_at)<=Date.now()||access.error||!access.canParticipate||!access.isOwner)throw Error("Access changed.");
    await startAIMedia(worker,turnId,sessionId,aiSessionMediaToken(media,sessionId,turnId,deadline),deadline);
    const q=await admin.from("native_ai_turns").select("state,cancel_requested").eq("id",turnId).eq("session_id",sessionId).maybeSingle();
    if(q.error||q.data?.state!=="PLAYING"||q.data.cancel_requested||request.signal.aborted)throw Error("Turn cancelled.");
    return reply({broadcasting:true,expiresAt:deadline});
-  }catch{await cleanupAI();await admin.from("native_ai_turns").update({state:"FAILED",updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PLAYING");return reply({error:"AI participant could not join; human calling remains available."},503);}
+  }catch{if(claimedHere){await cleanupAI();await admin.from("native_ai_turns").update({state:"FAILED",updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PLAYING");}return reply({error:"AI participant could not join; human calling remains available."},503);}
  }
  if(p.action==="play"){
   if(worker)return reply({error:"Use the dedicated AI participant."},409);
