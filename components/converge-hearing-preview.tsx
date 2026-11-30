@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {recordingToWav} from "@/lib/hearing-capture";
-export function ConvergeHearingPreview({communityId,sessionId}:{communityId:string;sessionId:string}){
+import {ConvergeTurnController} from "@/components/converge-turn-controller";
+export function ConvergeHearingPreview({communityId,sessionId,humanSpeaking=false}:{communityId:string;sessionId:string;humanSpeaking?:boolean}){
  const endpoint="/api/communities/"+encodeURIComponent(communityId)+"/self-hosted-call/hearing";
  const [enabled,setEnabled]=useState(false),[consent,setConsent]=useState(false),[phase,setPhase]=useState<"idle"|"requesting"|"recording"|"converting"|"ready"|"sending">("idle"),[text,setText]=useState(""),[error,setError]=useState(""),[clipUrl,setClipUrl]=useState("");
  const capture=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),timer=useRef<number|null>(null),generation=useRef(0),pending=useRef<AbortController|null>(null),clip=useRef<Blob|null>(null),url=useRef("");
@@ -44,5 +45,6 @@ export function ConvergeHearingPreview({communityId,sessionId}:{communityId:stri
  {clipUrl&&<audio controls src={clipUrl} className="mt-3 w-full" aria-label="Review recorded question"/>}
  {error&&<p role="alert" className="mt-2 text-xs text-amber-100">{error}</p>}
  {text&&<label className="mt-3 block text-xs">Review and correct the transcript<textarea value={text} onChange={e=>setText(e.target.value)} maxLength={4000} rows={4} className="mt-1 w-full rounded-lg border border-white/15 bg-[#0b1110] p-3 text-sm"/><span className="mt-1 block text-white/45">Whisper can mishear words. This text stays in the current interface; no AI agent receives it automatically.</span></label>}
+ <ConvergeTurnController key={sessionId} communityId={communityId} sessionId={sessionId} question={text} humanSpeaking={humanSpeaking}/>
  </section>;
 }
