@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SiteHeader } from "@/components/site-header";
+import { NativePersonalCall } from "@/components/native-personal-call";
 import { voiceCallsEnabled } from "@/lib/voice-calls-config";
 
 type CallStatus = "ringing" | "active" | "ended" | "declined" | "missed" | "failed";
@@ -538,8 +539,24 @@ function VoiceCallPageEnabled() {
   );
 }
 
+function RoutedVoiceCall(){
+ const {callId}=useParams<{callId:string}>(),router=useRouter(),supabase=useMemo(()=>createClient(),[]);
+ const [transport,setTransport]=useState<"LEGACY"|"SELF_HOSTED"|null>(null),[error,setError]=useState("");
+ useEffect(()=>{let alive=true;setTransport(null);setError("");void (async()=>{
+  const {data:{user}}=await supabase.auth.getUser();if(!alive)return;
+  if(!user){router.replace("/sign-in?next="+encodeURIComponent("/calls/"+callId));return;}
+  const r=await supabase.from("voice_calls").select("media_transport").eq("id",callId).maybeSingle();
+  if(!alive)return;
+  if(r.error?.code==="42703"){setTransport("LEGACY");return;}
+  if(r.error||!r.data||!["LEGACY","SELF_HOSTED"].includes(r.data.media_transport)){setError("Call unavailable or private.");return;}
+  setTransport(r.data.media_transport as "LEGACY"|"SELF_HOSTED");
+ })().catch(()=>{if(alive)setError("Could not verify call transport.");});return()=>{alive=false;};},[callId,router,supabase]);
+ if(transport==="SELF_HOSTED")return <NativePersonalCall key={callId} callId={callId}/>;
+ if(transport==="LEGACY")return <VoiceCallPageEnabled key={callId}/>;
+ return <main className="converge-app-page min-h-screen bg-[#0b1110] text-white"><SiteHeader/><section className="mx-auto max-w-xl p-6"><Link href="/calls" className="text-xs text-emerald-200">← Calls</Link><p role={error?"alert":"status"} className="mt-5 text-sm">{error||"Checking private call…"}</p></section></main>;
+}
 export default function VoiceCallPage() {
-  if (voiceCallsEnabled) return <VoiceCallPageEnabled />;
+  if (voiceCallsEnabled) return <RoutedVoiceCall />;
   return <main className="converge-app-page min-h-screen bg-[#0b1110] text-[#edf5ee]">
     <SiteHeader />
     <section className="mx-auto max-w-2xl px-5 py-16">

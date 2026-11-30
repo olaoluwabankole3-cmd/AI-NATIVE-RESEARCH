@@ -44,3 +44,29 @@ export async function ensureCommunityMediaRoom(config:Config,communityId:string)
  if(room?.name!==name||Number(room.maxParticipants??room.max_participants)!==MEDIA_MAX_PARTICIPANTS)throw Error("Unexpected room configuration.");
  return name;
 }
+
+export function personalMediaConfig(env:NodeJS.ProcessEnv=process.env){
+ return env.CONVERGE_SELF_HOSTED_PERSONAL_CALLS==="true"?mediaConfig(env):null;
+}
+export function personalMediaRoom(id:string){
+ if(!uuid.test(id))throw Error("Invalid call identifier.");
+ return "converge-personal-"+id.toLowerCase();
+}
+export function personalMediaToken(config:Config,callId:string,userId:string,kind:"audio"|"video",now=Math.floor(Date.now()/1000)){
+ if(!uuid.test(userId))throw Error("Invalid user identifier.");
+ return sign(config,{sub:"member-"+userId.toLowerCase(),video:{roomJoin:true,room:personalMediaRoom(callId),canPublish:true,canSubscribe:true,canPublishData:false,canPublishSources:kind==="audio"?["microphone"]:["microphone","camera"],canUpdateOwnMetadata:false}},now,MEDIA_TOKEN_SECONDS);
+}
+export async function ensurePersonalMediaRoom(config:Config,callId:string){
+ const url=new URL(config.url);url.protocol=url.protocol==="wss:"?"https:":"http:";
+ const name=personalMediaRoom(callId),token=sign(config,{sub:"converge-room-service",video:{roomCreate:true}},Math.floor(Date.now()/1000),30);
+ const r=await fetch(new URL("/twirp/livekit.RoomService/CreateRoom",url),{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({name,emptyTimeout:45,departureTimeout:10,maxParticipants:2}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw Error("Personal media room unavailable.");
+ const p=await r.json();if(p?.name!==name||Number(p.maxParticipants??p.max_participants)!==2)throw Error("Unexpected personal room configuration.");
+ return name;
+}
+export async function deletePersonalMediaRoom(config:Config,callId:string){
+ const url=new URL(config.url);url.protocol=url.protocol==="wss:"?"https:":"http:";
+ const token=sign(config,{sub:"converge-room-service",video:{roomCreate:true}},Math.floor(Date.now()/1000),30);
+ const r=await fetch(new URL("/twirp/livekit.RoomService/DeleteRoom",url),{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({room:personalMediaRoom(callId)}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
+ if(!r.ok&&r.status!==404)throw Error("Media cleanup unavailable.");
+}
