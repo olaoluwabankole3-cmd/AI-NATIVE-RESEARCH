@@ -1,7 +1,5 @@
 """Private synthetic participant worker; prepared PCM stays in RAM only."""
 import asyncio
-import base64
-import hashlib
 import hmac
 import io
 import os
@@ -68,12 +66,15 @@ async def play(job,token,deadline):
         job.pop("pcm",None)
         if source:
             source.clear_queue()
-        try: await asyncio.wait_for(room.disconnect(),timeout=3)
+        disconnected=False
+        try:
+            await asyncio.wait_for(room.disconnect(),timeout=3)
+            disconnected=True
         except Exception: pass
         if source:
             try: await source.aclose()
             except Exception: pass
-        job["cleanup_done"]=True
+        job["cleanup_done"]=disconnected
 
 def prune():
     for key,j in list(JOBS.items()):
@@ -88,7 +89,7 @@ async def prepare(request):
     session=request.headers.get("X-Converge-Session","")
     if not valid_id(key) or not valid_id(session):
         return web.json_response({"error":"Invalid identity"},status=400)
-    if key in JOBS or sum(j["state"] in ("ready","connecting","speaking") for j in JOBS.values())>=MAX_JOBS:
+    if key in JOBS or len(JOBS)>=256 or sum(j["state"] in ("ready","connecting","speaking") for j in JOBS.values())>=MAX_JOBS:
         return web.json_response({"error":"Busy or duplicate"},status=409)
     try:
         data=await request.read()
@@ -127,14 +128,14 @@ async def stop(request):
     if job:
         task=job.get("task")
         if task and not task.done():
-            task.cancel()
+            if job["state"] in ("connecting","speaking"): task.cancel()
             try: await asyncio.wait_for(asyncio.shield(task),timeout=5)
             except (asyncio.CancelledError,asyncio.TimeoutError): pass
         job.pop("pcm",None)
         if job["state"] not in ("finished","failed"):job["state"]="cancelled"
-        return web.json_response({"state":job["state"],"cleanupDone":not task or task.done()})
+        return web.json_response({"state":job["state"],"cleanupDone":not task or bool(task.done() and job.get("cleanup_done"))})
     # Tombstone prevents cancellation-before-prepare race.
-    if valid_id(key): JOBS[key]={"state":"cancelled","deadline":time.time()+120}
+    if valid_id(key) and len(JOBS)<256: JOBS[key]={"state":"cancelled","deadline":time.time()+120}
     return web.json_response({"state":"cancelled","cleanupDone":True})
 
 async def status(request):
