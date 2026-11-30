@@ -1,0 +1,34 @@
+name: Native speech acceptance
+on:
+  pull_request:
+    paths:
+      - 'infra/speech-acceptance/**'
+      - '.github/workflows/native-speech-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-speech-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  speech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build actual local voice model
+        run: docker build -t converge-test-voice infra/voice
+      - name: Generate offline speech for six presets and a dynamic phrase
+        run: |
+          mkdir -p /tmp/converge-speech-fixture
+          chmod 777 /tmp/converge-speech-fixture
+          docker run --rm --network none --cpus 2 --memory 4g -v "$PWD/infra/speech-acceptance/voice_smoke.py:/app/smoke.py:ro" -v /tmp/converge-speech-fixture:/test-output converge-test-voice python /app/smoke.py
+      - name: Build actual local hearing model
+        run: docker build -t converge-test-hearing infra/hearing
+      - name: Recognize generated speech offline
+        run: docker run --rm --network none --cpus 2 --memory 3g -v "$PWD/infra/speech-acceptance/hearing_smoke.py:/app/smoke.py:ro" -v /tmp/converge-speech-fixture:/test-output:ro converge-test-hearing python /app/smoke.py
+      - name: Cleanup temporary synthetic fixture
+        if: always()
+        run: sudo rm -rf /tmp/converge-speech-fixture
