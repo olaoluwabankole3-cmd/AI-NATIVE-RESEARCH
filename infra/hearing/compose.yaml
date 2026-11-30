@@ -1,0 +1,13 @@
+services:
+  hearing:
+    build: .
+    environment:
+      CONVERGE_HEARING_SECRET: ${CONVERGE_HEARING_SECRET:?Set a local secret of at least 32 characters}
+    ports:
+      - "127.0.0.1:8766:8766"
+    cpus: 2
+    mem_limit: 3g
+    init: true
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
