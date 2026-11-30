@@ -1,0 +1,15 @@
+services:
+  ai-media:
+    build: .
+    environment:
+      CONVERGE_AI_MEDIA_SECRET: ${CONVERGE_AI_MEDIA_SECRET:?Set a local secret}
+      CONVERGE_AI_MEDIA_LIVEKIT_URL: ${CONVERGE_AI_MEDIA_LIVEKIT_URL:?Set reachable LiveKit websocket URL}
+    ports:
+      - "127.0.0.1:8767:8767"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    init: true
+    cpus: 1
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
