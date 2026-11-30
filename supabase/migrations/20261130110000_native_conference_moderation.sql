@@ -6,6 +6,7 @@ create table public.native_conference_sessions(
  started_at timestamptz not null default now(),
  expires_at timestamptz not null default (now()+interval '30 minutes'),
  ended_at timestamptz,
+ media_deleted_at timestamptz,
  check(expires_at>started_at)
 );
 create unique index native_conference_one_open on public.native_conference_sessions(community_id) where ended_at is null;
