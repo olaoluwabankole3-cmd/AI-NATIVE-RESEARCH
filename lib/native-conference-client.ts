@@ -30,6 +30,7 @@ export function loadConferenceSDK():Promise<SDK>{
 }
 export function participantLabel(p:Participant,local:boolean){
  if(local)return "You";
+ if(/^converge-ai-[a-f0-9-]{36}$/i.test(p.identity))return "Converge AI · Synthetic voice";
  return p.name?.trim().slice(0,80)||"Participant "+p.identity.slice(-6);
 }
 export function formatElapsed(seconds:number){
