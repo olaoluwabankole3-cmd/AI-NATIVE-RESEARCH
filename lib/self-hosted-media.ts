@@ -70,3 +70,47 @@ export async function deletePersonalMediaRoom(config:Config,callId:string){
  const r=await fetch(new URL("/twirp/livekit.RoomService/DeleteRoom",url),{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({room:personalMediaRoom(callId)}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
  if(!r.ok&&r.status!==404)throw Error("Media cleanup unavailable.");
 }
+
+export function sessionMediaRoom(sessionId:string){
+ if(!uuid.test(sessionId))throw Error("Invalid conference session.");
+ return "converge-session-"+sessionId.toLowerCase();
+}
+export function sessionMediaToken(config:Config,sessionId:string,userId:string,expiresAt:string,now=Math.floor(Date.now()/1000)){
+ if(!uuid.test(userId))throw Error("Invalid participant.");
+ const ttl=Math.min(60,Math.floor(Date.parse(expiresAt)/1000)-now);
+ if(!Number.isFinite(ttl)||ttl<=0)throw Error("Session expired.");
+ return sign(config,{sub:"member-"+userId.toLowerCase(),video:{roomJoin:true,room:sessionMediaRoom(sessionId),canPublish:true,canSubscribe:true,canPublishData:false,canPublishSources:["microphone","camera","screen_share","screen_share_audio"],canUpdateOwnMetadata:false}},now,ttl);
+}
+async function sessionService(config:Config,sessionId:string,method:"CreateRoom"|"DeleteRoom"|"ListParticipants"|"RemoveParticipant"|"MutePublishedTrack",body:Record<string,unknown>={}){
+ const room=sessionMediaRoom(sessionId),url=new URL(config.url);url.protocol=url.protocol==="wss:"?"https:":"http:";
+ const video=method==="CreateRoom"||method==="DeleteRoom"?{roomCreate:true}:{roomAdmin:true,room};
+ const token=sign(config,{sub:"converge-session-service",video},Math.floor(Date.now()/1000),30);
+ const response=await fetch(new URL("/twirp/livekit.RoomService/"+method,url),{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(method==="CreateRoom"?{name:room,emptyTimeout:60,departureTimeout:20,maxParticipants:10}:{...body,room}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(5000)});
+ if(response.status===404&&method!=="CreateRoom")return null;
+ if(!response.ok)throw Error("Media moderation unavailable.");
+ return await response.json();
+}
+export async function ensureSessionMediaRoom(config:Config,sessionId:string){
+ const room=await sessionService(config,sessionId,"CreateRoom");
+ if(room?.name!==sessionMediaRoom(sessionId)||Number(room.maxParticipants??room.max_participants)!==10)throw Error("Unexpected conference room.");
+ return sessionMediaRoom(sessionId);
+}
+export async function deleteSessionMediaRoom(config:Config,sessionId:string){await sessionService(config,sessionId,"DeleteRoom");}
+export type ModeratedParticipant={identity:string;tracks?:Array<{sid:string;source:string|number;muted?:boolean}>};
+export async function listSessionParticipants(config:Config,sessionId:string):Promise<ModeratedParticipant[]>{
+ const r=await sessionService(config,sessionId,"ListParticipants");
+ if(r===null)return [];
+ if(!Array.isArray(r.participants)||r.participants.length>10)throw Error("Unexpected participants.");
+ return r.participants;
+}
+export async function removeSessionParticipant(config:Config,sessionId:string,identity:string){
+ if(!identity.startsWith("member-")||!uuid.test(identity.slice(7)))throw Error("Invalid participant identity.");
+ await sessionService(config,sessionId,"RemoveParticipant",{identity});
+}
+export async function muteSessionMicrophone(config:Config,sessionId:string,identity:string){
+ const p=(await listSessionParticipants(config,sessionId)).find(p=>p.identity===identity);
+ if(!p)throw Error("Participant not present.");
+ const tracks=(p.tracks??[]).filter(t=>t.source==="MICROPHONE"||t.source===2);
+ for(const t of tracks){if(typeof t.sid==="string"&&t.sid.length<=128)await sessionService(config,sessionId,"MutePublishedTrack",{identity,trackSid:t.sid,muted:true});}
+ return tracks.length;
+}
