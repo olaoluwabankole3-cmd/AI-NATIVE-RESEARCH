@@ -8,6 +8,8 @@ type CallStatus = { configured: boolean; active: boolean; participants: number }
 export function CommunityCallCard({ communityId, slug }: { communityId: string; slug: string }) {
   const [status, setStatus] = useState<CallStatus | null>(null);
   const [error, setError] = useState(false);
+  const [nativeReady,setNativeReady]=useState(false);
+  useEffect(()=>{const c=new AbortController();setNativeReady(false);void fetch("/api/communities/"+encodeURIComponent(communityId)+"/self-hosted-call/token",{cache:"no-store",signal:c.signal}).then(async r=>{if(r.ok&&!c.signal.aborted){const p=await r.json();if(!c.signal.aborted)setNativeReady(p.configured===true);}}).catch(()=>undefined);return()=>c.abort();},[communityId]);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -57,7 +59,8 @@ export function CommunityCallCard({ communityId, slug }: { communityId: string; 
           </p>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {nativeReady&&<Link href={"/communities/"+encodeURIComponent(slug)+"/native-call"} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200/35 px-4 text-xs font-semibold text-emerald-100">Native call (test)</Link>}
         <button type="button" onClick={() => void refresh()} aria-label="Refresh call status" className="min-h-11 rounded-xl border border-white/10 px-3.5 text-xs font-medium text-white/65 hover:text-white">Refresh</button>
         {status?.configured ? <Link href={"/communities/" + encodeURIComponent(slug) + "/call"} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-200 px-5 text-xs font-bold text-[#0b1710] hover:bg-emerald-100">{status.active ? "Join call" : "Start call"}</Link> :
           <span className="inline-flex min-h-11 items-center rounded-xl border border-white/10 px-4 text-xs text-white/35" aria-disabled="true">Call unavailable</span>}
