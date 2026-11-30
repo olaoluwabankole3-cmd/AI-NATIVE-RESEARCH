@@ -7,6 +7,7 @@ export function ConvergeTurnController({communityId,sessionId,question,humanSpea
  const [enabled,setEnabled]=useState(false),[phase,setPhase]=useState<Phase>("idle"),[voice,setVoice]=useState<VoiceId>("aria"),[attested,setAttested]=useState(false),[answer,setAnswer]=useState(""),[notice,setNotice]=useState(""),[url,setUrl]=useState("");
  const turn=useRef<string|null>(null),generation=useRef(0),pending=useRef<AbortController|null>(null),clip=useRef(""),audio=useRef<HTMLAudioElement|null>(null),expires=useRef(0),speaking=useRef(humanSpeaking),starting=useRef(false),busy=useRef(false);
  speaking.current=humanSpeaking;
+ const reviewedQuestion=useRef(question);
  async function action(id:string,kind:string,extra:Record<string,unknown>={},signal?:AbortSignal){
   const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId,turnId:id,action:kind,...extra}),cache:"no-store",signal,keepalive:kind==="cancel"||kind==="finish"});
   const p=await r.json();if(!r.ok)throw Error(p.error||"AI turn unavailable.");return p;
@@ -18,6 +19,7 @@ export function ConvergeTurnController({communityId,sessionId,question,humanSpea
   if(id)void action(id,"cancel").catch(()=>{if(update)setNotice(message+" Server cancellation not confirmed; the lease will expire.");});
  }
  useEffect(()=>{const c=new AbortController();void fetch(endpoint,{cache:"no-store",signal:c.signal}).then(async r=>{if(r.ok){const p=await r.json();if(!c.signal.aborted)setEnabled(p.configured===true);}}).catch(()=>undefined);return()=>{c.abort();stop("",false);};},[endpoint,sessionId]);
+ useEffect(()=>{if(reviewedQuestion.current!==question){reviewedQuestion.current=question;if(turn.current)stop("Reviewed question changed. Request a new turn.");}},[question]);
  useEffect(()=>{if(humanSpeaking&&(phase==="playing"||phase==="starting"))stop("Interrupted by human speech.");},[humanSpeaking,phase]);
  useEffect(()=>{if(phase!=="ready"&&phase!=="playing"&&phase!=="starting")return;const t=window.setInterval(()=>{if(expires.current&&Date.now()>=expires.current)stop("AI turn expired.");},250);return()=>window.clearInterval(t);},[phase]);
  async function prepare(){
