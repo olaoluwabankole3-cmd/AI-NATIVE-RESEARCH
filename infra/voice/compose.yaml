@@ -1,0 +1,13 @@
+services:
+  voice:
+    build: .
+    environment:
+      CONVERGE_VOICE_SECRET: ${CONVERGE_VOICE_SECRET:?Set a local secret of at least 32 characters}
+    ports:
+      - "127.0.0.1:8765:8765"
+    cpus: 2
+    mem_limit: 4g
+    init: true
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
