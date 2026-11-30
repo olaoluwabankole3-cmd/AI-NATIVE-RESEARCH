@@ -114,3 +114,16 @@ export async function muteSessionMicrophone(config:Config,sessionId:string,ident
  for(const t of tracks){if(typeof t.sid==="string"&&t.sid.length<=128)await sessionService(config,sessionId,"MutePublishedTrack",{identity,trackSid:t.sid,muted:true});}
  return tracks.length;
 }
+
+export function aiParticipantIdentity(turnId:string){
+ if(!uuid.test(turnId))throw Error("Invalid AI turn.");
+ return "converge-ai-"+turnId.toLowerCase();
+}
+export function aiSessionMediaToken(config:Config,sessionId:string,turnId:string,expiresAt:string,now=Math.floor(Date.now()/1000)){
+ const ttl=Math.min(30,Math.floor(Date.parse(expiresAt)/1000)-now);
+ if(!Number.isFinite(ttl)||ttl<=0)throw Error("AI turn expired.");
+ return sign(config,{sub:aiParticipantIdentity(turnId),name:"Converge AI · Synthetic voice",video:{roomJoin:true,room:sessionMediaRoom(sessionId),canPublish:true,canSubscribe:false,canPublishData:false,canPublishSources:["microphone"],canUpdateOwnMetadata:false}},now,ttl);
+}
+export async function removeAIFromSession(config:Config,sessionId:string,turnId:string){
+ await sessionService(config,sessionId,"RemoveParticipant",{identity:aiParticipantIdentity(turnId)});
+}

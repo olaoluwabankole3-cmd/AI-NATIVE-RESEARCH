@@ -1,0 +1,13 @@
+# Linux host networking for local LiveKit ICE; not directly portable to Windows Docker.
+services:
+  ai-media:
+    build: .
+    network_mode: host
+    environment:
+      CONVERGE_AI_MEDIA_SECRET: ${CONVERGE_AI_MEDIA_SECRET:?Set a private random secret}
+      CONVERGE_LIVEKIT_URL: ${CONVERGE_LIVEKIT_URL:?Set the fixed media server URL}
+    init: true
+    restart: "no"
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true

@@ -1,7 +1,8 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {createCommunityAdminClient,getCommunityAccess} from "@/lib/community-access";
-import {mediaConfig,uuid} from "@/lib/self-hosted-media";
+import {mediaConfig,uuid,aiSessionMediaToken,listSessionParticipants,removeAIFromSession} from "@/lib/self-hosted-media";
+import {aiMediaWorkerConfig,prepareAIMedia,startAIMedia,stopAIMedia,statusAIMedia} from "@/lib/native-ai-media-worker";
 import {voiceConfig,synthesizeLocalVoice} from "@/lib/converge-voice";
 import {isVoiceId} from "@/lib/converge-voice-presets";
 import {localReasoningConfig,reasonLocally} from "@/lib/local-conference-reasoning";
@@ -22,7 +23,7 @@ async function authorize(id:string){
 }
 export async function GET(_request:Request,{params}:Params){
  const {id}=await params;const ctx=await authorize(id);if(ctx.error)return ctx.error;
- return reply({configured:!!mediaConfig()&&!!voiceConfig()&&!!localReasoningConfig()});
+ return reply({configured:!!mediaConfig()&&!!voiceConfig()&&!!localReasoningConfig(),broadcast:!!aiMediaWorkerConfig()});
 }
 export async function POST(request:Request,{params}:Params){
  const {id}=await params;
@@ -31,7 +32,7 @@ export async function POST(request:Request,{params}:Params){
  const admin=ctx.admin!,owner=ctx.user!.id;
  const raw=await request.text();if(raw.length>8000)return reply({error:"Request too large."},413);
  let p;try{p=JSON.parse(raw)}catch{return reply({error:"Invalid request."},400);}
- if(!p||typeof p.sessionId!=="string"||!uuid.test(p.sessionId)||typeof p.turnId!=="string"||!uuid.test(p.turnId)||!["prepare","play","finish","cancel"].includes(p.action))return reply({error:"Invalid AI turn."},400);
+ if(!p||typeof p.sessionId!=="string"||!uuid.test(p.sessionId)||typeof p.turnId!=="string"||!uuid.test(p.turnId)||!["prepare","play","finish","cancel","broadcast","status"].includes(p.action))return reply({error:"Invalid AI turn."},400);
  const sessionId=p.sessionId,turnId=p.turnId;
  async function session(){
   const q=await admin.from("native_conference_sessions").select("expires_at,ended_at").eq("id",sessionId).eq("community_id",id).maybeSingle();
@@ -39,21 +40,60 @@ export async function POST(request:Request,{params}:Params){
   return q.data;
  }
  const s=await session();if(!s)return reply({error:"Conference unavailable."},404);
+ const worker=aiMediaWorkerConfig(),media=mediaConfig();
+ async function cleanupAI(){
+  const outcomes=await Promise.allSettled([worker?stopAIMedia(worker,turnId):Promise.resolve(null),media?removeAIFromSession(media,sessionId,turnId):Promise.resolve()]);
+  return outcomes.every(o=>o.status==="fulfilled")&&(!worker||(outcomes[0].status==="fulfilled"&&outcomes[0].value?.cleanupDone===true));
+ }
  // Cancellation remains available even if the feature or session has ended.
  if(p.action==="cancel"){
   const pending=await admin.from("native_ai_turns").update({cancel_requested:true,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PREPARING").select("id").maybeSingle();
   const stopped=await admin.from("native_ai_turns").update({state:"CANCELLED",cancel_requested:true,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).in("state",["READY","PLAYING"]).select("id").maybeSingle();
   if(pending.error||stopped.error)return reply({error:"Cancellation could not be confirmed."},503);
-  return reply({cancelRequested:!!pending.data||!!stopped.data});
+  const cleanup=(!pending.data&&!stopped.data)?false:await cleanupAI();
+  return reply({cancelRequested:!!pending.data||!!stopped.data,cleanupConfirmed:cleanup});
  }
  if(p.action==="finish"){
+  if(worker)return reply({error:"Broadcast completion is worker-controlled."},409);
   const r=await admin.from("native_ai_turns").update({state:"FINISHED",updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PLAYING").select("id").maybeSingle();
   return r.error?reply({error:"Turn completion unavailable."},503):reply({finished:!!r.data});
  }
  const voice=voiceConfig(),reason=localReasoningConfig();
  if(!mediaConfig()||!voice||!reason)return reply({error:"Local AI turns disabled."},503);
  if(s.ended_at||Date.parse(s.expires_at)<=Date.now())return reply({error:"Conference has ended."},409);
+ if(p.action==="status"){
+  const q=await admin.from("native_ai_turns").select("state,lease_until,cancel_requested").eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).maybeSingle();
+  if(q.error||!q.data||!worker)return reply({error:"Turn unavailable."},404);
+  if(q.data.state!=="PLAYING"||q.data.cancel_requested||Date.parse(q.data.lease_until)<=Date.now()){await cleanupAI();return reply({state:"cancelled"});}
+  try{const status=await statusAIMedia(worker,turnId);
+   if(["finished","failed","cancelled","expired","missing"].includes(status.state)){
+    const state=status.state==="finished"?"FINISHED":status.state==="cancelled"?"CANCELLED":"FAILED";
+    await admin.from("native_ai_turns").update({state,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("state","PLAYING");
+    await cleanupAI();
+   }
+   return reply({state:status.state});
+  }catch{return reply({error:"AI participant status unavailable."},503);}
+ }
+ if(p.action==="broadcast"){
+  if(!worker||!media||p.attested!==true)return reply({error:"AI broadcasting disabled or notice not confirmed."},403);
+  let claimedHere=false;
+  try{
+   const people=await listSessionParticipants(media,sessionId);
+   if(!people.some(x=>x.identity==="member-"+owner)||people.length>=10||people.some(x=>x.identity.startsWith("converge-ai-")))return reply({error:"Join the room as host and leave a free participant slot."},409);
+   const deadline=new Date(Math.min(Date.parse(s.expires_at),Date.now()+35000)).toISOString();
+   const claimed=await admin.from("native_ai_turns").update({state:"PLAYING",lease_until:deadline,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","READY").eq("cancel_requested",false).gt("lease_until",new Date().toISOString()).select("id").maybeSingle();
+   if(claimed.error||!claimed.data)return reply({error:"Turn expired or already used."},409);
+   claimedHere=true;
+   const fresh=await session(),access=await getCommunityAccess(admin,id,owner);
+   if(!fresh||fresh.ended_at||Date.parse(fresh.expires_at)<=Date.now()||access.error||!access.canParticipate||!access.isOwner)throw Error("Access changed.");
+   await startAIMedia(worker,turnId,sessionId,aiSessionMediaToken(media,sessionId,turnId,deadline),deadline);
+   const q=await admin.from("native_ai_turns").select("state,cancel_requested").eq("id",turnId).eq("session_id",sessionId).maybeSingle();
+   if(q.error||q.data?.state!=="PLAYING"||q.data.cancel_requested||request.signal.aborted)throw Error("Turn cancelled.");
+   return reply({broadcasting:true,expiresAt:deadline});
+  }catch{if(claimedHere){await cleanupAI();await admin.from("native_ai_turns").update({state:"FAILED",updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PLAYING");}return reply({error:"AI participant could not join; human calling remains available."},503);}
+ }
  if(p.action==="play"){
+  if(worker)return reply({error:"Use the dedicated AI participant."},409);
   const r=await admin.from("native_ai_turns").update({state:"PLAYING",updated_at:new Date().toISOString(),lease_until:new Date(Math.min(Date.parse(s.expires_at),Date.now()+35000)).toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","READY").eq("cancel_requested",false).gt("lease_until",new Date().toISOString()).select("id,lease_until").maybeSingle();
   if(r.error||!r.data)return reply({error:"Turn expired, cancelled or already played."},409);
   return reply({playing:true,expiresAt:r.data.lease_until});
@@ -73,10 +113,12 @@ export async function POST(request:Request,{params}:Params){
   const audio=await synthesizeLocalVoice(voice,answer,p.voice);
   if(!await live())throw Error("Turn cancelled.");
   const deadline=new Date(Math.min(Date.parse(s.expires_at),Date.now()+45000)).toISOString();
+  if(worker){await prepareAIMedia(worker,turnId,sessionId,audio,deadline);if(!await live())throw Error("Turn cancelled.");}
   const ready=await admin.from("native_ai_turns").update({state:"READY",lease_until:deadline,updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PREPARING").eq("cancel_requested",false).gt("lease_until",new Date().toISOString()).select("id").maybeSingle();
   if(ready.error||!ready.data)throw Error("Turn cancelled.");
-  return reply({turnId,answer,audioBase64:audio.toString("base64"),expiresAt:deadline});
+  return reply({turnId,answer,...(worker?{broadcast:true}:{audioBase64:audio.toString("base64")}),expiresAt:deadline});
  }catch{
+  if(worker)await stopAIMedia(worker,turnId).catch(()=>undefined);
   // A cancelled in-flight generation holds its lease until work returns or the lease expires.
   const cancelled=await admin.from("native_ai_turns").update({state:"CANCELLED",updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PREPARING").eq("cancel_requested",true).select("id").maybeSingle();
   if(!cancelled.data)await admin.from("native_ai_turns").update({state:"FAILED",updated_at:new Date().toISOString()}).eq("id",turnId).eq("session_id",sessionId).eq("owner_id",owner).eq("state","PREPARING");
