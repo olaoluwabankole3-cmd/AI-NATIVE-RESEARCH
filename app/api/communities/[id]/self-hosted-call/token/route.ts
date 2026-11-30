@@ -31,3 +31,18 @@ export async function POST(request:Request,{params}:Params){
   return reply({error:"Self-hosted media server unavailable."},503);
  }
 }
+
+/** Membership-only readiness and periodic access validation, never issues tokens. */
+export async function GET(_request:Request,{params}:Params){
+ const {id}=await params;
+ if(!uuid.test(id))return reply({error:"Invalid community."},400);
+ const auth=await createClient();const {data:{user}}=await auth.auth.getUser();
+ if(!user)return reply({error:"Sign in first."},401);
+ const admin=await createCommunityAdminClient();
+ if(!admin)return reply({error:"Access service unavailable."},503);
+ const access=await getCommunityAccess(admin,id,user.id);
+ if(access.error)return reply({error:"Could not verify membership."},503);
+ if(!access.community)return reply({error:"Community not found."},404);
+ if(!access.canParticipate)return reply({error:"Approved, unbanned membership required."},403);
+ return reply({configured:!!mediaConfig(),communityName:access.community.name});
+}

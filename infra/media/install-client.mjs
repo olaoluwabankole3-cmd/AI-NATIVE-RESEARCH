@@ -1,0 +1,16 @@
+import {execFileSync} from "node:child_process";
+import {mkdirSync,copyFileSync,existsSync,readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+const root=fileURLToPath(new URL("../../",import.meta.url));
+const dest=resolve(root,"infra/media/.sdk");
+mkdirSync(dest,{recursive:true});
+const npm=process.platform==="win32"?"npm.cmd":"npm";
+execFileSync(npm,["install","--prefix",dest,"--save-exact","--ignore-scripts","--no-audit","--no-fund","livekit-client@2.25.0"],{stdio:"inherit",shell:process.platform==="win32"});
+const pkg=resolve(dest,"node_modules/livekit-client");
+if(JSON.parse(readFileSync(resolve(pkg,"package.json"),"utf8")).version!=="2.25.0")throw Error("Unexpected SDK version");
+const source=resolve(pkg,"dist/livekit-client.umd.min.js");
+if(!existsSync(source))throw Error("Pinned UMD bundle not found.");
+mkdirSync(resolve(root,"public/vendor"),{recursive:true});
+copyFileSync(source,resolve(root,"public/vendor/livekit-client-2.25.0.umd.min.js"));
+console.log("Local LiveKit browser SDK installed. No runtime CDN required.");

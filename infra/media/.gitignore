@@ -1,2 +1,4 @@
 livekit.local.yaml
 media.local.env
+
+.sdk/
