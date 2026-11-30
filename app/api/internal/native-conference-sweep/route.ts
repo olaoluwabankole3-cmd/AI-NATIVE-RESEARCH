@@ -1,7 +1,8 @@
 import {NextResponse} from "next/server";
 import {timingSafeEqual} from "node:crypto";
 import {createCommunityAdminClient,getCommunityAccess} from "@/lib/community-access";
-import {mediaConfig,uuid,deleteSessionMediaRoom,listSessionParticipants,removeSessionParticipant} from "@/lib/self-hosted-media";
+import {mediaConfig,uuid,deleteSessionMediaRoom,listSessionParticipants,removeSessionParticipant,removeAIFromSession} from "@/lib/self-hosted-media";
+import {aiMediaWorkerConfig,stopAIMedia} from "@/lib/native-ai-media-worker";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 export const maxDuration=60;
@@ -33,6 +34,16 @@ export async function POST(request:Request){
    if(exclusions.error)throw Error("Exclusions unavailable");
    const denied=new Set((exclusions.data??[]).map(x=>x.user_id));
    for(const p of participants){
+    if(p.identity.startsWith("converge-ai-")&&uuid.test(p.identity.slice(12))){
+     const turnId=p.identity.slice(12),turn=await admin.from("native_ai_turns").select("state,lease_until,cancel_requested,owner_id").eq("session_id",s.id).eq("id",turnId).maybeSingle();
+     if(turn.error)throw Error("AI turn access unavailable");
+     const a=turn.data?await getCommunityAccess(admin,s.community_id,turn.data.owner_id):null;
+     if(!turn.data||turn.data.state!=="PLAYING"||turn.data.cancel_requested||Date.parse(turn.data.lease_until)<=Date.now()||!a||a.error||!a.canParticipate||!a.isOwner||!participants.some(x=>x.identity==="member-"+turn.data.owner_id)){
+      const worker=aiMediaWorkerConfig();if(worker)await stopAIMedia(worker,turnId).catch(()=>undefined);
+      await removeAIFromSession(config,s.id,turnId);removed++;
+     }
+     continue;
+    }
     if(!p.identity.startsWith("member-")||!uuid.test(p.identity.slice(7)))continue;
     const id=p.identity.slice(7),a=await getCommunityAccess(admin,s.community_id,id);
     if(a.error)throw Error("Access check unavailable");
