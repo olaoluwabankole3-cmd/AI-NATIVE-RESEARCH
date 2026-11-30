@@ -38,7 +38,7 @@ export async function POST(request:Request){
      const turnId=p.identity.slice(12),turn=await admin.from("native_ai_turns").select("state,lease_until,cancel_requested,owner_id").eq("session_id",s.id).eq("id",turnId).maybeSingle();
      if(turn.error)throw Error("AI turn access unavailable");
      const a=turn.data?await getCommunityAccess(admin,s.community_id,turn.data.owner_id):null;
-     if(!turn.data||turn.data.state!=="PLAYING"||turn.data.cancel_requested||Date.parse(turn.data.lease_until)<=Date.now()||!a||a.error||!a.canParticipate||!a.isOwner||!participants.some(x=>x.identity==="member-"+turn.data.owner_id)){
+     if(!turn.data||turn.data.state!=="PLAYING"||turn.data.cancel_requested||Date.parse(turn.data.lease_until)<=Date.now()||!a||a.error||!a.canParticipate||!a.isOwner||!participants.some(x=>x.identity==="member-"+turn.data?.owner_id)){
       const worker=aiMediaWorkerConfig();if(worker)await stopAIMedia(worker,turnId).catch(()=>undefined);
       await removeAIFromSession(config,s.id,turnId);removed++;
      }
