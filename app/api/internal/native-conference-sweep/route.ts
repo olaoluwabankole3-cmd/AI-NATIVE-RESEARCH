@@ -20,12 +20,12 @@ export async function POST(request:Request){
  // Include recently ended sessions to handle races and retry deletion; no client polling needed.
  const [open,closed]=await Promise.all([
   admin.from("native_conference_sessions").select("id,community_id").is("ended_at",null).order("started_at").limit(51),
-  admin.from("native_conference_sessions").select("id").gte("ended_at",new Date(Date.now()-30*60*1000).toISOString()).order("ended_at",{ascending:false}).limit(101)
+  admin.from("native_conference_sessions").select("id,ended_at").not("ended_at","is",null).is("media_deleted_at",null).order("ended_at").limit(10)
  ]);
- if(open.error||closed.error||!open.data||!closed.data||open.data.length>50||closed.data.length>100)return NextResponse.json({error:"Sweep backlog exceeds prototype limits"},{status:503});
+ if(open.error||closed.error||!open.data||!closed.data||open.data.length>50)return NextResponse.json({error:"Sweep backlog exceeds prototype limits"},{status:503});
  let failures=0,removed=0,deleted=0;
  // Bound concurrent work. An external scheduler must rerun failed sweeps.
- for(let i=0;i<closed.data.length;i+=10)await Promise.all(closed.data.slice(i,i+10).map(async s=>{try{await deleteSessionMediaRoom(config,s.id);deleted++;}catch{failures++;}}));
+ for(let i=0;i<closed.data.length;i+=10)await Promise.all(closed.data.slice(i,i+10).map(async s=>{try{await deleteSessionMediaRoom(config,s.id);if(Date.parse(s.ended_at)<=Date.now()-15*60*1000){const marked=await admin.from("native_conference_sessions").update({media_deleted_at:new Date().toISOString()}).eq("id",s.id).is("media_deleted_at",null);if(marked.error)throw Error("Cleanup acknowledgement failed");}deleted++;}catch{failures++;}}));
  for(let i=0;i<open.data.length;i+=5)await Promise.all(open.data.slice(i,i+5).map(async s=>{
   try{
    const participants=await listSessionParticipants(config,s.id);
