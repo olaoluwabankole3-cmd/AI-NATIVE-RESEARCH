@@ -1,0 +1,20 @@
+# Template ONLY: requires a dedicated host, trusted TLS, a secure key file,
+# public ICE networking and deployment-specific firewall configuration.
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+room:
+  auto_create: false
+  max_participants: 10
+  empty_timeout: 60
+  departure_timeout: 20
+key_file: /run/secrets/livekit-keys.yaml
+turn:
+  enabled: true
+  domain: turn.example.invalid
+  tls_port: 5349
+  udp_port: 3478
+  cert_file: /run/secrets/turn-fullchain.pem
+  key_file: /run/secrets/turn-privkey.pem
