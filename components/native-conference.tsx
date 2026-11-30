@@ -18,24 +18,27 @@ function Tile({p,local}:{p:Participant;local:boolean}){
   <div className="relative flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent p-3 text-xs"><span className="truncate font-semibold">{name}</span><span aria-label={p.isMicrophoneEnabled?"Microphone on":"Microphone muted"} className={p.isMicrophoneEnabled?"text-emerald-200":"text-white/60"}>{p.isMicrophoneEnabled?"Mic on":"Muted"}</span></div>
  </article>;
 }
-export function NativeConference({communityId,onLeave,tokenEndpoint,personalKind}:{communityId:string;onLeave:()=>void;tokenEndpoint?:string;personalKind?:"audio"|"video"}){
+export function NativeConference({communityId,onLeave,tokenEndpoint,personalKind,isHost=false}:{communityId:string;onLeave:()=>void;tokenEndpoint?:string;personalKind?:"audio"|"video";isHost?:boolean}){
  const endpoint=tokenEndpoint??("/api/communities/"+encodeURIComponent(communityId)+"/self-hosted-call/token");
  const room=useRef<ConferenceRoom|null>(null),generation=useRef(0),abort=useRef<AbortController|null>(null),cleanup=useRef<(()=>void)|null>(null);
  const [phase,setPhase]=useState<Phase>("idle"),[error,setError]=useState(""),[notice,setNotice]=useState(""),[participants,setParticipants]=useState<Participant[]>([]),[localId,setLocalId]=useState("");
  const [busy,setBusy]=useState(false),[devices,setDevices]=useState<MediaDeviceInfo[]>([]),[settings,setSettings]=useState(false),[roster,setRoster]=useState(false),[audioBlocked,setAudioBlocked]=useState(false),[started,setStarted]=useState(0),[elapsed,setElapsed]=useState(0),[selected,setSelected]=useState<Record<string,string>>({});
  const lock=useRef(false);
+ const sessionRef=useRef<string|null>(null);
+ const [deadline,setDeadline]=useState(0),[moderating,setModerating]=useState(false);
+ const moderationLock=useRef(false);
  const sync=(r:ConferenceRoom)=>{if(room.current!==r)return;setParticipants([r.localParticipant,...r.remoteParticipants.values()]);setLocalId(r.localParticipant.identity);setAudioBlocked(!r.canPlaybackAudio);};
  async function disconnect(update=true){
   generation.current++;abort.current?.abort();abort.current=null;cleanup.current?.();cleanup.current=null;
-  const r=room.current;room.current=null;lock.current=false;
-  if(update){setParticipants([]);setLocalId("");setBusy(false);setPhase("disconnected");setStarted(0);}
+  const r=room.current;room.current=null;lock.current=false;sessionRef.current=null;
+  if(update){setParticipants([]);setLocalId("");setBusy(false);setPhase("disconnected");setStarted(0);setDeadline(0);}
   if(r)await r.disconnect(true).catch(()=>undefined);
  }
  useEffect(()=>{const leave=()=>{void disconnect(false);};window.addEventListener("pagehide",leave);return()=>{window.removeEventListener("pagehide",leave);void disconnect(false);};},[communityId]);
  useEffect(()=>{if(!started)return;const tick=()=>setElapsed(Math.floor((Date.now()-started)/1000));tick();const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer);},[started]);
  useEffect(()=>{
   if(phase!=="connected"&&phase!=="reconnecting")return;
-  const c=new AbortController();let failures=0;const check=async()=>{try{const r=await fetch(endpoint,{cache:"no-store",signal:c.signal});if(c.signal.aborted)return;if([401,403,404].includes(r.status)){setError("Community access changed. You have been disconnected.");void disconnect();return;}if(!r.ok)throw Error();const p=await r.json();if(!p.configured){setError("Media access has been disabled.");void disconnect();return;}failures=0;}catch{if(!c.signal.aborted&&++failures>=3){setError("Unable to revalidate community access.");void disconnect();}}};const timer=window.setInterval(()=>void check(),20000);return()=>{c.abort();window.clearInterval(timer);};
+  const c=new AbortController();let failures=0;const check=async()=>{try{const r=await fetch(endpoint+(!personalKind&&sessionRef.current?"?session="+encodeURIComponent(sessionRef.current):""),{cache:"no-store",signal:c.signal});if(c.signal.aborted)return;if([401,403,404].includes(r.status)){setError("Community access changed. You have been disconnected.");void disconnect();return;}if(!r.ok)throw Error();const p=await r.json();if(!p.configured){setError("Media access has been disabled.");void disconnect();return;}failures=0;}catch{if(!c.signal.aborted&&++failures>=3){setError("Unable to revalidate community access.");void disconnect();}}};const timer=window.setInterval(()=>void check(),20000);return()=>{c.abort();window.clearInterval(timer);};
  },[phase,endpoint]);
  async function refreshDevices(){try{setDevices(await navigator.mediaDevices.enumerateDevices());}catch{setNotice("Device list unavailable in this browser.");}}
  async function join(){
@@ -45,6 +48,7 @@ export function NativeConference({communityId,onLeave,tokenEndpoint,personalKind
    const response=await fetch(endpoint,{method:"POST",cache:"no-store",signal:c.signal});
    const p=await response.json();if(!response.ok||typeof p.participantToken!=="string"||typeof p.serverUrl!=="string")throw Error(p.error||"Could not authorize conference.");
    if(seq!==generation.current)return;
+   if(!personalKind){if(typeof p.sessionId!=="string"||!Number.isFinite(Date.parse(p.expiresAt)))throw Error("Conference session unavailable.");sessionRef.current=p.sessionId;setDeadline(Date.parse(p.expiresAt));}
    const r=new sdk.Room({adaptiveStream:true,dynacast:true});room.current=r;
    const refresh=()=>sync(r),reconnecting=()=>{if(room.current===r)setPhase("reconnecting");},reconnected=()=>{if(room.current===r){setPhase("connected");sync(r);}},disconnected=()=>{if(room.current===r){setNotice("Connection ended. You can rejoin.");void disconnect();}};
    const events=["participantConnected","participantDisconnected","trackSubscribed","trackUnsubscribed","trackMuted","trackUnmuted","localTrackPublished","localTrackUnpublished","activeSpeakersChanged","audioPlaybackChanged","participantNameChanged","trackPublished","trackUnpublished"];
@@ -62,6 +66,13 @@ export function NativeConference({communityId,onLeave,tokenEndpoint,personalKind
  }
  async function switchDevice(kind:MediaDeviceKind,id:string){
   const r=room.current;if(!r||lock.current||!id)return;lock.current=true;setBusy(true);const seq=generation.current;try{if(!await r.switchActiveDevice(kind,id))throw Error();if(seq===generation.current)setSelected(s=>({...s,[kind]:id}));}catch{if(seq===generation.current)setNotice("Unable to switch device.");}finally{if(seq===generation.current){lock.current=false;setBusy(false);}}
+ }
+ useEffect(()=>{if(!deadline||personalKind)return;const timer=window.setInterval(()=>{if(Date.now()>=deadline){setNotice("Conference reached its 30-minute limit.");void disconnect();}},1000);return()=>window.clearInterval(timer);},[deadline,personalKind]);
+ async function moderate(action:"end"|"remove"|"mute",identity?:string){
+  if(!isHost||personalKind||!sessionRef.current||moderationLock.current)return;
+  if(action!=="mute"&&!window.confirm(action==="end"?"End this conference for everyone?":"Remove this participant for the rest of this conference?"))return;
+  moderationLock.current=true;setModerating(true);setNotice("");
+  try{const response=await fetch("/api/communities/"+encodeURIComponent(communityId)+"/self-hosted-call/moderate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:sessionRef.current,action,identity}),cache:"no-store"});const p=await response.json();if(!response.ok)throw Error(p.error||"Moderation failed.");if(action==="end"){await disconnect();setNotice(p.mediaCleanup?"Conference ended.":"Session closed; media cleanup is pending.");}else if(action==="remove")setNotice(p.mediaCleanup?"Participant removed and new tokens blocked.":"New tokens blocked; media removal is pending.");else setNotice(p.mutedTracks?"Microphone muted. Participant may unmute.":"No active microphone track.");}catch(e){setNotice(e instanceof Error?e.message:"Moderation failed.");}finally{moderationLock.current=false;setModerating(false);}
  }
  const me=participants.find(p=>p.identity===localId),shares=participants.filter(p=>{const pub=p.getTrackPublication("screen_share");return pub?.track&&!pub.isMuted;});
  const joined=phase==="connected"||phase==="reconnecting";
@@ -83,7 +94,8 @@ export function NativeConference({communityId,onLeave,tokenEndpoint,personalKind
    <button type="button" className="min-h-12 rounded-xl bg-red-700 px-5 text-xs font-bold text-white" onClick={()=>{void disconnect();onLeave();}}>Leave call</button>
   </div>
   {settings&&<div className="mt-3 rounded-xl border border-white/10 p-4"><h3 className="text-sm font-semibold">Media devices</h3>{(["audioinput","videoinput","audiooutput"] as MediaDeviceKind[]).map(kind=><label key={kind} className="mt-3 block text-xs text-white/70">{kind==="audioinput"?"Microphone":kind==="videoinput"?"Camera":"Speaker"}<select className="mt-1 w-full rounded-lg border border-white/10 bg-[#0b1110] p-2" disabled={busy} value={selected[kind]??""} onChange={e=>void switchDevice(kind,e.target.value)}><option value="">Current device</option>{devices.filter(d=>d.kind===kind&&d.deviceId).map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||"Device "+(i+1)}</option>)}</select></label>)}<p className="mt-2 text-xs text-white/45">Device labels and speaker switching depend on browser permissions and support.</p></div>}
-  {roster&&<div className="mt-3 rounded-xl border border-white/10 p-4"><h3 className="text-sm font-semibold">Participants</h3>{participants.map(p=><div key={p.identity} className="mt-3 flex justify-between gap-2 text-xs"><span className="truncate">{participantLabel(p,p.identity===localId)}</span><span className="shrink-0 text-white/60">{p.isMicrophoneEnabled?"Mic on":"Muted"} · {p.isCameraEnabled?"Camera on":"Camera off"}</span></div>)}</div>}
+  {isHost&&!personalKind&&<div className="mt-3 rounded-xl border border-emerald-200/15 p-3"><p className="text-xs text-white/60">Host controls · mute is temporary; removal blocks new tokens for this session.</p><button type="button" disabled={moderating} className="mt-2 min-h-11 rounded-xl border border-red-300/25 px-4 text-xs font-semibold text-red-100 disabled:opacity-40" onClick={()=>void moderate("end")}>End for everyone</button></div>}
+  {roster&&<div className="mt-3 rounded-xl border border-white/10 p-4"><h3 className="text-sm font-semibold">Participants</h3>{participants.map(p=><div key={p.identity} className="mt-3 flex justify-between gap-2 text-xs"><span className="truncate">{participantLabel(p,p.identity===localId)}</span><span className="shrink-0 text-white/60">{p.isMicrophoneEnabled?"Mic on":"Muted"} · {p.isCameraEnabled?"Camera on":"Camera off"}</span>{isHost&&!personalKind&&p.identity!==localId&&<div className="flex flex-wrap gap-2"><button type="button" className="min-h-9 rounded-lg border border-white/15 px-2 text-xs disabled:opacity-40" disabled={moderating} onClick={()=>void moderate("mute",p.identity)}>Mute</button><button type="button" className="min-h-9 rounded-lg border border-red-300/25 px-2 text-xs text-red-100 disabled:opacity-40" disabled={moderating} onClick={()=>void moderate("remove",p.identity)}>Remove</button></div>}</div>)}</div>}
   </>}
  </section>;
 }
