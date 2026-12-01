@@ -19,6 +19,7 @@ for voice, data in engine.previews.items():
 print("Warm six voices seconds:",round(time.monotonic()-started,2),flush=True)
 started=time.monotonic()
 data=engine.synthesize({"text":"The research team measured five units.","voice":"aria"})
+Path("/test-output/publish.wav").write_bytes(data)
 with wave.open(io.BytesIO(data),"rb") as w:
     raw=audioop.ratecv(w.readframes(w.getnframes()),2,1,24000,16000,None)[0]
 with wave.open("/test-output/fixture.wav","wb") as w:

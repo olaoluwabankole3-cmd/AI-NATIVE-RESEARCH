@@ -8,5 +8,5 @@ let ready=false;
 for(let i=0;i<30;i++){try{await ensureSessionMediaRoom(config,session);ready=true;break;}catch{await new Promise(r=>setTimeout(r,1000));}}
 if(!ready)throw Error("LiveKit room provisioning failed.");
 const deadline=new Date(Date.now()+60000).toISOString();
-writeFileSync("infra/testing/media-fixture.json",JSON.stringify({url:config.url,session,turn,listenerToken:sessionMediaToken(config,session,"bbbbbbbb-aaaa-4ccc-8ddd-eeeeeeeeeeee",deadline),aiToken:aiSessionMediaToken(config,session,turn,deadline)}),{mode:0o600});
+writeFileSync("infra/testing/media-fixture.json",JSON.stringify({url:config.url,session,turn,listenerToken:sessionMediaToken(config,session,"bbbbbbbb-aaaa-4ccc-8ddd-eeeeeeeeeeee",deadline),secondListenerToken:sessionMediaToken(config,session,"cccccccc-aaaa-4ccc-8ddd-eeeeeeeeeeee",deadline),aiToken:aiSessionMediaToken(config,session,turn,deadline)}),{mode:0o600});
 console.log("Real room provisioned and restricted tokens generated.");

@@ -15,7 +15,14 @@ cleanup() {
   rm -f infra/testing/media-fixture.json infra/media/media.local.env infra/media/livekit.local.yaml
 }
 trap cleanup EXIT
-docker run -d --name "$NAME" --network host -v "$PWD/infra/media/livekit.local.yaml:/etc/livekit.yaml:ro" livekit/livekit-server:v1.13.9 --config /etc/livekit.yaml --node-ip 127.0.0.1
+# Both RTC clients share the runner's network. Advertise its routed IPv4
+# address for ICE; signaling and worker requests still use loopback.
+RTC_IP=$(ip -4 route get 192.0.2.1 | awk '{for (i=1; i<NF; i++) if ($i=="src") {print $(i+1); exit}}')
+if [[ -z "$RTC_IP" || "$RTC_IP" == 127.* ]]; then
+  echo "No non-loopback IPv4 address for the disposable RTC test" >&2
+  exit 1
+fi
+docker run -d --name "$NAME" --network host -v "$PWD/infra/media/livekit.local.yaml:/etc/livekit.yaml:ro" livekit/livekit-server:v1.13.9 --config /etc/livekit.yaml --bind 127.0.0.1 --node-ip "$RTC_IP"
 python infra/ai-media/worker.py &
 WORKER_PID=$!
 for i in $(seq 1 20); do
