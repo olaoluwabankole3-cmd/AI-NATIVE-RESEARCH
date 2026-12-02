@@ -536,7 +536,8 @@
   main.converge-app-page[data-mobile-creating-topic="true"] > .converge-mobile-dock {
     display: none !important;
   }
-  main.converge-app-page[data-mobile-creating="true"] > div.mx-auto > :not(#create-community-form):not([role="status"]):not([role="alert"]),
+  main.converge-app-page[data-mobile-creating="true"] > .figma-research-container > :not(.converge-research-primary),
+  main.converge-app-page[data-mobile-creating="true"] .converge-research-primary > :not(#create-community-form):not([role="status"]):not([role="alert"]),
   main.converge-app-page[data-mobile-creating-topic="true"] > div.mx-auto > :not(#create-topic-form):not([role="status"]):not([role="alert"]) {
     display: none !important;
   }
