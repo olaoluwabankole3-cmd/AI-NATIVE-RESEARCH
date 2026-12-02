@@ -55,6 +55,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   try { body = JSON.parse(raw) as ApiResult<T>; } catch { /* Cloudflare may omit body for errors. */ }
   if (!response.ok || !body?.success || !body.data) {
     if (response.status === 404) throw new CommunityCallError("No active meeting.", 404);
+    // Log only the operation category and HTTP status. Never log tokens, response
+    // bodies, meeting IDs, participant names, or request headers.
+    const operation = path.endsWith("/active-session") ? "session_lookup" :
+      path.endsWith("/participants") ? "participant_token" :
+      path.endsWith("/kick-all") ? "end_session" :
+      path === "/meetings" ? "create_meeting" : "meeting_update";
+    console.warn("[community-call] provider request failed", { operation, status: response.status });
+    if (response.status === 401 || response.status === 403) {
+      throw new CommunityCallError("Community calling provider authorization failed. Please contact the administrator.", 503);
+    }
+    if (response.status === 429) {
+      throw new CommunityCallError("Community calling provider is rate limited. Please retry shortly.", 503);
+    }
+    if (response.status === 400 || response.status === 422) {
+      throw new CommunityCallError("Community calling provider rejected the meeting configuration. Please contact the administrator.", 503);
+    }
     throw new CommunityCallError("Cloudflare RealtimeKit request failed.", 503);
   }
   return body.data;

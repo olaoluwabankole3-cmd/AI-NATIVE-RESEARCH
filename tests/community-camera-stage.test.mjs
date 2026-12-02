@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+test("community camera recovery uses the existing meeting and video tracks only",()=>{
+ const stage=read("components/cloudflare-camera-stage.tsx"),page=read("app/communities/[slug]/call/page.tsx");
+ assert.match(stage,/meeting\.self\?\.roomJoined/);
+ assert.match(stage,/joined\.toArray\(\)/);
+ assert.match(stage,/p\.videoTrack\?\.kind==="video"/);
+ assert.match(stage,/new MediaStream\(\[p\.track\]\)/);
+ assert.match(stage,/autoPlay playsInline muted/);
+ assert.match(stage,/el\.srcObject=null/);
+ assert.doesNotMatch(stage,/getUserMedia\(/);
+ assert.doesNotMatch(stage,/\.stop\(\)/);
+ assert.match(stage,/Waiting for camera track/);
+ assert.match(stage,/Hide camera view/);
+ assert.match(page,/<CloudflareCameraStage meeting=\{cameraMeeting\}/);
+ assert.match(page,/document\.createElement\("rtk-meeting"\)/);
+ assert.match(page,/defaults: \{ audio: false, video: false \}/);
+});

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { CommunityCallAI } from "@/components/community-call-ai";
+import { CloudflareCameraStage, type CameraMeeting } from "@/components/cloudflare-camera-stage";
 import { createClient } from "@/lib/supabase/client";
 
 type Community = { id: string; slug: string; name: string; created_by: string };
@@ -14,7 +15,7 @@ type RtkClient = { init: (config: {
   authToken: string;
   defaults?: { audio: boolean; video: boolean };
 }) => Promise<RtkMeetingInstance> };
-type RtkMeetingInstance = {
+type RtkMeetingInstance = CameraMeeting & {
   leave?: () => Promise<void>;
   self?: {roomJoined?: boolean};
 };
@@ -62,10 +63,12 @@ function CloudflareGroupRoom({ authToken, onLeave, communityId, isOwner }: { aut
   const meetingRef = useRef<RtkMeetingInstance | null>(null);
   const [error, setError] = useState("");
   const [connecting, setConnecting] = useState(true);
+  const [cameraMeeting,setCameraMeeting] = useState<RtkMeetingInstance|null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     let initialized = false;
+    setCameraMeeting(null);
     async function initialize() {
       try {
         await Promise.all([
@@ -95,6 +98,7 @@ function CloudflareGroupRoom({ authToken, onLeave, communityId, isOwner }: { aut
         element.meeting = meeting;
         container.current?.replaceChildren(element);
         initialized = true;
+        setCameraMeeting(meeting);
         setConnecting(false);
       } catch (cause) {
         if (!controller.signal.aborted) {
@@ -118,6 +122,7 @@ function CloudflareGroupRoom({ authToken, onLeave, communityId, isOwner }: { aut
     <><section aria-label="Cloudflare community group call" className="mt-5 min-h-[450px] overflow-hidden rounded-2xl border border-emerald-200/15 bg-[#14221b] sm:min-h-[600px]">
       {connecting && <div role="status" className="grid min-h-64 place-items-center p-8 text-center text-sm text-white/60">Connecting securely to Cloudflare group calling…</div>}
       {error && <div className="p-7 text-sm text-red-200" role="alert">{error} <button type="button" onClick={onLeave} className="ml-2 underline">Return to community</button></div>}
+      {cameraMeeting && <CloudflareCameraStage meeting={cameraMeeting} />}
       <div ref={container} className="h-[min(72dvh,820px)] min-h-[450px] w-full sm:h-[min(76dvh,920px)] sm:min-h-[600px]" />
     </section>
     {isOwner&&!connecting&&!error&&<CommunityCallAI communityId={communityId} hostJoined={()=>meetingRef.current?.self?.roomJoined===true}/>}
