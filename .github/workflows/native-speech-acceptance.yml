@@ -40,6 +40,13 @@ jobs:
         run: docker build -t converge-test-hearing infra/hearing
       - name: Recognize generated speech offline
         run: docker run --rm --network none --cpus 2 --memory 3g -v "$PWD/infra/speech-acceptance/hearing_smoke.py:/app/smoke.py:ro" -v /tmp/converge-speech-fixture:/test-output:ro converge-test-hearing python /app/smoke.py
+      - name: Save verified synthetic phrase for device listening tests
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: converge-kokoro-device-phrase
+          path: /tmp/converge-speech-fixture/publish.wav
+          if-no-files-found: error
+          retention-days: 2
       - name: Cleanup temporary synthetic fixture
         if: always()
         run: sudo rm -rf /tmp/converge-speech-fixture
