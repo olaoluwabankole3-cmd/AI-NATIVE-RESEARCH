@@ -1,0 +1,52 @@
+name: Native speech acceptance
+on:
+  pull_request:
+    paths:
+      - 'infra/speech-acceptance/**'
+      - '.github/workflows/native-speech-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-speech-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  speech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build actual local voice model
+        run: docker build -t converge-test-voice infra/voice
+      - name: Generate offline speech for six presets and a dynamic phrase
+        run: |
+          mkdir -p /tmp/converge-speech-fixture
+          chmod 777 /tmp/converge-speech-fixture
+          docker run --rm --network none --cpus 2 --memory 4g -v "$PWD/infra/speech-acceptance/voice_smoke.py:/app/smoke.py:ro" -v /tmp/converge-speech-fixture:/test-output converge-test-voice python /app/smoke.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Broadcast offline Kokoro speech to two LiveKit listeners
+        env:
+          CONVERGE_TEST_SPEECH_DIR: /tmp/converge-speech-fixture
+        run: |
+          python3 -m venv "$RUNNER_TEMP/speech-rtc"
+          source "$RUNNER_TEMP/speech-rtc/bin/activate"
+          pip install -r infra/ai-media/requirements.txt
+          bash infra/testing/run-media-smoke.sh
+      - name: Build actual local hearing model
+        run: docker build -t converge-test-hearing infra/hearing
+      - name: Recognize generated speech offline
+        run: docker run --rm --network none --cpus 2 --memory 3g -v "$PWD/infra/speech-acceptance/hearing_smoke.py:/app/smoke.py:ro" -v /tmp/converge-speech-fixture:/test-output:ro converge-test-hearing python /app/smoke.py
+      - name: Save verified synthetic phrase for device listening tests
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: converge-kokoro-device-phrase
+          path: /tmp/converge-speech-fixture/publish.wav
+          if-no-files-found: error
+          retention-days: 2
+      - name: Cleanup temporary synthetic fixture
+        if: always()
+        run: sudo rm -rf /tmp/converge-speech-fixture

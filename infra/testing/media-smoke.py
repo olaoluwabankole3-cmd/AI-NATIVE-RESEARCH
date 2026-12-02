@@ -24,32 +24,47 @@ def wav():
     return out.getvalue()
 
 async def main():
-    room=rtc.Room()
-    received=asyncio.Event()
-    tasks=set()
-    async def consume(track):
-        stream=rtc.AudioStream(track)
-        count=0
+    directory = os.environ.get("CONVERGE_TEST_SPEECH_DIR")
+    payload = (Path(directory) / "publish.wav").read_bytes() if directory else wav()
+    keys = ["listenerToken", "secondListenerToken"] if directory else ["listenerToken"]
+    rooms = [rtc.Room() for _ in keys]
+    recordings = [bytearray() for _ in keys]
+    received = [asyncio.Event() for _ in keys]
+    tasks = []
+    ai = "converge-ai-" + fixture["turn"]
+
+    async def consume(track, index):
+        stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
+        count = 0
         try:
             async for event in stream:
-                samples=event.frame.data
-                if any(abs(int(s))>100 for s in samples):
-                    count+=event.frame.samples_per_channel
-                    if count>=4800:received.set();break
+                samples = event.frame.data
+                if directory:
+                    recordings[index].extend(bytes(samples))
+                if any(abs(int(s)) > 100 for s in samples):
+                    count += event.frame.samples_per_channel
+                    if count >= 4800:
+                        received[index].set()
         finally:
             await stream.aclose()
-    @room.on("track_subscribed")
-    def subscribed(track,publication,participant):
-        if participant.identity=="converge-ai-"+fixture["turn"] and track.kind==rtc.TrackKind.KIND_AUDIO:
-            task=asyncio.create_task(consume(track));tasks.add(task);task.add_done_callback(tasks.discard)
+
+    def watch(room, index):
+        @room.on("track_subscribed")
+        def subscribed(track, publication, participant):
+            if participant.identity == ai and track.kind == rtc.TrackKind.KIND_AUDIO:
+                tasks.append(asyncio.create_task(consume(track, index)))
+
     try:
-        await room.connect(fixture["url"],fixture["listenerToken"],rtc.RoomOptions(auto_subscribe=True))
+        for index, (room, key) in enumerate(zip(rooms, keys)):
+            watch(room, index)
+            await room.connect(fixture["url"], fixture[key], rtc.RoomOptions(auto_subscribe=True))
+        assert len({r.local_participant.identity for r in rooms}) == len(keys)
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as client:
-            async with client.put(base,data=wav(),headers={**headers,"Content-Type":"audio/wav","X-Converge-Session":fixture["session"],"X-Converge-Deadline":str(time.time()+40)}) as r:
+            async with client.put(base,data=payload,headers={**headers,"Content-Type":"audio/wav","X-Converge-Session":fixture["session"],"X-Converge-Deadline":str(time.time()+40)}) as r:
                 assert r.status==200, "Worker rejected prepared PCM"
             async with client.post(base+"/start",json={"session":fixture["session"],"token":fixture["aiToken"],"deadline":time.time()+30},headers=headers) as r:
                 assert r.status==200, "Worker rejected start"
-            await asyncio.wait_for(received.wait(),timeout=20)
+            await asyncio.wait_for(asyncio.gather(*(event.wait() for event in received)), timeout=20)
             print("PASS: independent RTC subscriber received non-silent audio from synthetic participant.")
             for _ in range(30):
                 async with client.get(base,headers=headers) as r:
@@ -59,12 +74,24 @@ async def main():
                 await asyncio.sleep(.5)
             else:raise RuntimeError("Worker did not confirm cleanup")
             for _ in range(20):
-                if not any(p.identity=="converge-ai-"+fixture["turn"] for p in room.remote_participants.values()):break
+                if all(ai not in r.remote_participants for r in rooms):break
                 await asyncio.sleep(.25)
             else:raise RuntimeError("Synthetic participant remained connected")
             print("PASS: worker completed and participant disconnected.")
     finally:
-        for t in list(tasks):t.cancel()
-        await asyncio.gather(*tasks,return_exceptions=True)
-        await room.disconnect()
+        await asyncio.gather(*(r.disconnect() for r in rooms))
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        for result in results:
+            if isinstance(result, Exception):
+                raise result
+    if directory:
+        for index, recording in enumerate(recordings, 1):
+            with wave.open(str(Path(directory) / f"listener-{index}.wav"), "wb") as output:
+                output.setparams((1, 2, 16000, 0, "NONE", ""))
+                output.writeframes(recording)
+
+
 asyncio.run(main())
