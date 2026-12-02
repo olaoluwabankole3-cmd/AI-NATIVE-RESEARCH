@@ -162,9 +162,10 @@ export default function Home() {
               <div className="marketing-diagram__node"><strong>Converge</strong><small>Shared identity and platform foundation</small></div>
             </div>
             <div className="marketing-diagram__line" style={{ margin: "0 auto" }} />
-            <div className="marketing-diagram__branch">
-              <div className="marketing-diagram__node"><strong>Research & collaboration</strong><small>Questions, people and specialist AI</small></div>
-              <div className="marketing-diagram__node"><strong>Medical Intelligence</strong><small>Patient requests and hospital operations</small></div>
+            <div className="marketing-diagram__branch marketing-diagram__branch--ecosystem">
+              <div className="marketing-diagram__node"><strong>Research &amp; Collaboration</strong><small>Explore questions, review evidence, and work with people and specialist AI.</small></div>
+              <div className="marketing-diagram__node"><strong>Training &amp; Education</strong><small>Run private classrooms where lecturers publish lessons and approved students can study them.</small></div>
+              <div className="marketing-diagram__node"><strong>Applications &amp; Utilities</strong><small>Explore specialised tools, including Converge Medical Intelligence for healthcare operations.</small></div>
             </div>
             <div className="marketing-diagram__outcome">Connected experiences, with each workspace keeping its own appropriate access rules.</div>
           </div>
