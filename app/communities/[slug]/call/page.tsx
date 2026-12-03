@@ -58,7 +58,7 @@ function loadScript(src: string, isModule = false, signal?: AbortSignal) {
   });
 }
 
-function CloudflareGroupRoom({ authToken, onLeave, communityId, isOwner }: { authToken: string; onLeave: () => void; communityId: string; isOwner: boolean }) {
+function CloudflareGroupRoom({ authToken, onLeave, communityId, isOwner, topicId }: { authToken: string; onLeave: () => void; communityId: string; isOwner: boolean; topicId?: string }) {
   const container = useRef<HTMLDivElement>(null);
   const meetingRef = useRef<RtkMeetingInstance | null>(null);
   const [error, setError] = useState("");
@@ -125,13 +125,13 @@ function CloudflareGroupRoom({ authToken, onLeave, communityId, isOwner }: { aut
       {cameraMeeting && <CloudflareCameraStage meeting={cameraMeeting} />}
       <div ref={container} className="h-[min(72dvh,820px)] min-h-[450px] w-full sm:h-[min(76dvh,920px)] sm:min-h-[600px]" />
     </section>
-    {isOwner&&!connecting&&!error&&<CommunityCallAI communityId={communityId} hostJoined={()=>meetingRef.current?.self?.roomJoined===true}/>}
+    {isOwner&&!connecting&&!error&&<CommunityCallAI topicId={topicId} communityId={communityId} hostJoined={()=>meetingRef.current?.self?.roomJoined===true}/>}
     </>
   );
 }
 
 export default function CommunityCallPage() {
-  const params = useParams<{ slug: string }>();
+  const params = useParams<{ slug?: string; id?: string }>();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [view, setView] = useState<RoomView | null>(null);
@@ -139,11 +139,13 @@ export default function CommunityCallPage() {
   const [error, setError] = useState("");
   const [ending, setEnding] = useState(false);
   const slug = params.slug;
-  const backLink = "/communities/" + encodeURIComponent(slug || "");
+  const topicId = params.id;
+  const backLink = topicId ? "/topics/" + encodeURIComponent(topicId) : "/communities/" + encodeURIComponent(slug || "");
+  const topicEndpoint = topicId ? "/api/topics/" + encodeURIComponent(topicId) + "/call" : null;
   const leave = useCallback(() => router.push(backLink), [backLink, router]);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug && !topicId) return;
     let cancelled = false;
     const abortController = new AbortController();
 
@@ -155,18 +157,20 @@ export default function CommunityCallPage() {
         const { data: { user } } = await supabase.auth.getUser();
         if (cancelled) return;
         if (!user) {
-          router.replace("/sign-in?next=" + encodeURIComponent("/communities/" + slug + "/call"));
+          router.replace("/sign-in?next=" + encodeURIComponent(backLink + "/call"));
           return;
         }
+        const topic = topicId ? await supabase.from("topics").select("title,community_id").eq("id",topicId).maybeSingle() : null;
+        if (topic && !topic.data) throw new Error("Topic access required.");
         const { data: community, error: communityError } = await supabase.from("communities")
-          .select("id,name,slug,created_by").eq("slug", slug).maybeSingle();
+          .select("id,name,slug,created_by").eq(topicId ? "id" : "slug", topic?.data?.community_id ?? slug).maybeSingle();
         if (communityError || !community) throw new Error("This community is unavailable.");
 
         const { data: membership, error: membershipError } = await supabase.from("community_members")
           .select("role").eq("community_id", community.id).eq("user_id", user.id).maybeSingle();
         if (membershipError) throw new Error("We could not confirm community access.");
 
-        const response = await fetch("/api/communities/" + community.id + "/call", {
+        const response = await fetch(topicEndpoint ?? "/api/communities/" + community.id + "/call", {
           method: "POST", cache: "no-store", signal: abortController.signal,
         });
         const payload = await response.json().catch(() => ({})) as { authToken?: string; error?: string };
@@ -174,7 +178,7 @@ export default function CommunityCallPage() {
           throw new Error(payload.error || "Could not join the community call.");
         }
         if (!cancelled) setView({
-          community,
+          community: topic?.data ? {...community,name:topic.data.title} : community,
           isOwner: community.created_by===user.id,
           canModerate: community.created_by === user.id ||
             membership?.role === "OWNER" || membership?.role === "MODERATOR",
@@ -189,7 +193,7 @@ export default function CommunityCallPage() {
 
     void join();
     return () => { cancelled = true; abortController.abort(); };
-  }, [slug, router, supabase]);
+  }, [slug, topicId, backLink, topicEndpoint, router, supabase]);
 
   useEffect(() => {
     if (!view) return;
@@ -197,7 +201,7 @@ export default function CommunityCallPage() {
     const controller = new AbortController();
     const check = async () => {
       try {
-        const result = await fetch("/api/communities/" + view.community.id + "/call", {
+        const result = await fetch(topicEndpoint ?? "/api/communities/" + view.community.id + "/call", {
           cache: "no-store", signal: controller.signal,
         });
         if (result.status === 401 || result.status === 403 || result.status === 404) {
@@ -226,7 +230,7 @@ export default function CommunityCallPage() {
     setEnding(true);
     setError("");
     try {
-      const response = await fetch("/api/communities/" + view.community.id + "/call", {
+      const response = await fetch(topicEndpoint ?? "/api/communities/" + view.community.id + "/call", {
         method: "DELETE", cache: "no-store",
       });
       const payload = await response.json().catch(() => ({})) as { error?: string };
@@ -246,7 +250,7 @@ export default function CommunityCallPage() {
       <div className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
           <div className="min-w-0">
-            <Link href={backLink} className="text-xs font-semibold text-emerald-200/80 hover:text-emerald-100">← Back to community</Link>
+            <Link href={backLink} className="text-xs font-semibold text-emerald-200/80 hover:text-emerald-100">← Back to {topicId ? "topic" : "community"}</Link>
             <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.15em] text-emerald-100/60">Cloudflare RealtimeKit · Converge</p>
             <h1 className="mt-1.5 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{view ? view.community.name : "Community group call"}</h1>
             <p className="mt-2 text-xs leading-5 text-white/50">Only approved community members can join. Keep researching while others speak.</p>
@@ -262,11 +266,11 @@ export default function CommunityCallPage() {
 
         {error && <p role="alert" className="mt-5 rounded-xl border border-red-300/20 bg-red-300/[0.06] p-4 text-sm text-red-100">{error}</p>}
         {loading && <div role="status" className="mt-7 grid min-h-60 place-items-center rounded-2xl border border-white/10 bg-[#14221b] p-8 text-center text-sm text-white/60">Checking membership and preparing your Cloudflare call…</div>}
-        {!loading && view && <CloudflareGroupRoom authToken={view.authToken} onLeave={leave} communityId={view.community.id} isOwner={view.isOwner} />}
+        {!loading && view && <CloudflareGroupRoom authToken={view.authToken} onLeave={leave} communityId={view.community.id} isOwner={view.isOwner} topicId={topicId} />}
         {!loading && !view && <div className="mt-7 rounded-2xl border border-white/10 bg-[#14221b] p-7 sm:p-10">
           <h2 className="text-lg font-semibold">Unable to open the community call</h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-white/55">Group calling requires an approved community membership and configured Cloudflare RealtimeKit access.</p>
-          <Link href={backLink} className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-emerald-200 px-5 text-xs font-bold text-[#0b1710]">Back to community</Link>
+          <Link href={backLink} className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-emerald-200 px-5 text-xs font-bold text-[#0b1710]">Back to {topicId ? "topic" : "community"}</Link>
         </div>}
         <p className="mt-4 text-xs leading-5 text-white/40">Microphone and camera are off until you choose to enable them. Calls are not recorded or transcribed by Converge. One community room allows up to 10 participants for 30 minutes during testing.</p>
       </div>

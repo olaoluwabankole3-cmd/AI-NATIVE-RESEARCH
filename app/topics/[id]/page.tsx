@@ -1,5 +1,6 @@
 "use client";
 
+import { CommunityCallCard } from "@/components/community-call-card";
 import Link from "next/link";
 import { Fragment, FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -10,6 +11,8 @@ import { ResearchRoom } from "@/components/research-room";
 import { chatDayLabel, chatTime, sameChatDay } from "@/lib/chat-time";
 
 type Topic = {
+  channel_kind: string;
+  requires_approval: boolean;
   id: string;
   title: string;
   body: string;
@@ -24,7 +27,7 @@ type Community = {
   name: string;
   slug: string;
   visibility: "PUBLIC" | "PRIVATE";
-  purpose: "RESEARCH" | "TRAINING";
+  purpose: "RESEARCH" | "TRAINING" | "SOCIAL";
   created_by: string;
 };
 
@@ -239,7 +242,7 @@ export default function TopicPage() {
 
     const { data: topicData, error: topicError } = await supabase
       .from("topics")
-      .select("id, title, body, type, created_at, created_by, community_id")
+      .select("id, title, body, type, created_at, created_by, community_id, channel_kind, requires_approval")
       .eq("id", params.id)
       .single();
 
@@ -704,8 +707,8 @@ export default function TopicPage() {
             <div className="figma-topic-mobile-menu-panel">
               <Link href={`/communities/${community.slug}`}>View {community.name}</Link>
               {topic.type === "RESEARCH" && currentParticipantId && <button type="button" onClick={() => setMobileSection("evidence")}>Open evidence record</button>}
-              {isCommunityMember && community.purpose!=="TRAINING" && <button type="button" onClick={() => setShowAgentPicker(true)}>Add AI specialist</button>}
-              {(community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || (isCommunityMember && topic.created_by === currentUserId)) && (
+              {isCommunityMember && topic.channel_kind!=="ANNOUNCEMENTS" && community.purpose!=="TRAINING" && <button type="button" onClick={() => setShowAgentPicker(true)}>Add AI specialist</button>}
+              {topic.channel_kind==="TOPIC" && (community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || (isCommunityMember && topic.created_by === currentUserId)) && (
                 <button type="button" onClick={() => void handleDeleteTopic()} disabled={deletingTopic} className="figma-topic-delete">
                   {deletingTopic ? "Deleting…" : "Delete topic"}
                 </button>
@@ -739,6 +742,13 @@ export default function TopicPage() {
             {community.created_by === currentUserId && <Link href={"/communities/" + community.slug + "/settings"} className="ml-auto text-xs text-emerald-200 hover:text-white">Community settings ↗</Link>}
           </nav>
 
+          {community.created_by===currentUserId && community.visibility==="PRIVATE" && topic.channel_kind==="TOPIC" && <label className="my-3 flex min-h-11 items-center gap-2"><input type="checkbox" checked={topic.requires_approval} onChange={async e => {
+            const required=e.target.checked;
+            const result=await supabase.rpc("set_topic_approval",{p_topic:topic.id,p_required:required});
+            if(result.error){setMessage("Could not change topic access.");setMessageTone("error");return;}
+            setTopic({...topic,requires_approval:required});
+          }} />Require approval to join this topic</label>}
+          {isCommunityMember && <CommunityCallCard topicId={topic.id} />}
           <article className="converge-topic-hero mt-5 rounded-2xl border border-white/10 bg-[#0b1714] p-6 sm:p-8">
             <p className="figma-topic-eyebrow">{community.purpose==="TRAINING"?"CLASSROOM":topic.type === "RESEARCH" ? "RESEARCH ROOM" : "DISCUSSION"} · {community.name}</p>
             <div className="flex flex-wrap items-center gap-3">
@@ -748,7 +758,7 @@ export default function TopicPage() {
               <span className="text-xs text-white/35">
                 {formatDate(topic.created_at)}
               </span>
-              {(community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || (isCommunityMember && topic.created_by === currentUserId)) && (
+              {topic.channel_kind==="TOPIC" && (community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || (isCommunityMember && topic.created_by === currentUserId)) && (
                 <button type="button" onClick={() => void handleDeleteTopic()} disabled={deletingTopic} className="ml-auto rounded-lg border border-red-300/20 px-3 py-2 text-xs font-semibold text-red-200/80 transition hover:bg-red-300/[0.06] hover:text-red-100 disabled:opacity-40">
                   {deletingTopic ? "Deleting…" : "Delete topic"}
                 </button>
@@ -808,7 +818,7 @@ export default function TopicPage() {
                 </p>
               </div>
 
-              {isCommunityMember && community.purpose!=="TRAINING" ? (
+              {isCommunityMember && topic.channel_kind!=="ANNOUNCEMENTS" && community.purpose!=="TRAINING" ? (
                 <button
                   type="button"
                   onClick={() => setShowAgentPicker((open) => !open)}
@@ -824,11 +834,11 @@ export default function TopicPage() {
             <div className="converge-room-participants" aria-label="Research room participants">
               <span>{humanParticipantCount} {humanParticipantCount === 1 ? "member" : "members"}</span>
               <span aria-hidden="true">·</span>
-              {community.purpose!=="TRAINING"&&<span>{participatingAgents.length} AI {participatingAgents.length === 1 ? "specialist" : "specialists"}</span>}
+              {topic.channel_kind!=="ANNOUNCEMENTS" && community.purpose!=="TRAINING"&&<span>{participatingAgents.length} AI {participatingAgents.length === 1 ? "specialist" : "specialists"}</span>}
               {participatingAgents.length > 0 && <span className="converge-room-agent-label">AI participants are labelled in replies</span>}
             </div>
 
-            {showAgentPicker && community.purpose!=="TRAINING" && (
+            {showAgentPicker && topic.channel_kind!=="ANNOUNCEMENTS" && community.purpose!=="TRAINING" && (
               <div id="converge-agent-picker" className="mt-4 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.025] p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -970,7 +980,7 @@ export default function TopicPage() {
             {showTopicLatest && mobileSection === "discussion" && (
               <button type="button" className="converge-topic-jump-latest" onClick={() => jumpToLatestTopic()}>↓ Latest messages</button>
             )}
-            {isCommunityMember && currentParticipantId ? (
+            {topic.channel_kind==="ANNOUNCEMENTS" && community.created_by!==currentUserId && currentCommunityRole!=="OWNER" && currentCommunityRole!=="MODERATOR" ? <p className="py-4 text-sm text-white/60">Announcements are posted by the community owner and moderators.</p> : isCommunityMember && currentParticipantId ? (
             <form
               onSubmit={handleReply}
               className="converge-topic-reply mt-8 border-t border-emerald-300/15 pt-5 pb-4 sm:pt-6"

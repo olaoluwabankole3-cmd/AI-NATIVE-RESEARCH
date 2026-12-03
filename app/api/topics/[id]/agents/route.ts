@@ -17,7 +17,7 @@ export async function POST(request: Request, { params }: Params) {
   const admin = await createCommunityAdminClient();
   if (!admin) return NextResponse.json({ error: "Server runtime is not configured." }, { status: 503 });
 
-  const { data: topic, error: topicError } = await admin.from("topics")
+  const { data: topic, error: topicError } = await auth.from("topics")
     .select("id, community_id").eq("id", topicId).maybeSingle();
   if (topicError || !topic) return NextResponse.json({ error: "Topic not found." }, { status: 404 });
 

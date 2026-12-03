@@ -1,12 +1,12 @@
 "use client";
 
+import { TopicAccessPanel } from "@/components/topic-access-panel";
 import Link from "next/link";
 import { TrainingCurriculum } from "@/components/training-curriculum";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SiteHeader } from "@/components/site-header";
-import { CommunityCallCard } from "@/components/community-call-card";
 
 type Community = {
   id: string;
@@ -14,11 +14,11 @@ type Community = {
   slug: string;
   description: string | null;
   visibility: "PUBLIC" | "PRIVATE";
-  purpose: "RESEARCH" | "TRAINING";
+  purpose: "RESEARCH" | "TRAINING" | "SOCIAL";
   created_by: string;
   members_can_create_topics: boolean;
 };
-type Topic = { id: string; title: string; body: string; type: "DISCUSSION" | "RESEARCH"; created_at: string; created_by: string };
+type Topic = { channel_kind: string; id: string; title: string; body: string; type: "DISCUSSION" | "RESEARCH"; created_at: string; created_by: string };
 type TopicFilter = "ALL" | "RESEARCH" | "DISCUSSION";
 type TopicActivity = { topic_id: string; body: string; created_at: string };
 type CommunityRole = "OWNER" | "MODERATOR" | "MEMBER";
@@ -59,6 +59,7 @@ export default function CommunityPage() {
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [approvalRequired, setApprovalRequired] = useState(false);
   const [type, setType] = useState<"DISCUSSION" | "RESEARCH">("DISCUSSION");
   const [filter, setFilter] = useState<TopicFilter>("ALL");
   const [search, setSearch] = useState("");
@@ -143,7 +144,7 @@ export default function CommunityPage() {
     setTopics([]);
     if (!banned && (communityData.visibility === "PUBLIC" || member)) {
       const [{ data: topicData, error: topicError }, memberResult] = await Promise.all([
-        supabase.from("topics").select("id, title, body, type, created_at, created_by")
+        supabase.from("topics").select("id, title, body, type, created_at, created_by, channel_kind")
           .eq("community_id", communityData.id).order("created_at", { ascending: false }),
         (communityData.visibility === "PUBLIC" || owner)
           ? supabase.from("community_members").select("user_id", { count: "exact", head: true }).eq("community_id", communityData.id)
@@ -208,6 +209,8 @@ export default function CommunityPage() {
         .some((value) => value.toLowerCase().includes(query));
       return matchesType && matchesSearch;
     }).sort((a, b) => {
+      const priority = (kind: string) => kind === "ANNOUNCEMENTS" ? 0 : kind === "GENERAL" ? 1 : 2;
+      if (priority(a.channel_kind) !== priority(b.channel_kind)) return priority(a.channel_kind) - priority(b.channel_kind);
       const aTime = latestReplyByTopic[a.id]?.created_at ?? a.created_at;
       const bTime = latestReplyByTopic[b.id]?.created_at ?? b.created_at;
       return new Date(bTime).getTime() - new Date(aTime).getTime();
@@ -313,8 +316,8 @@ export default function CommunityPage() {
       return;
     }
     const { data: topic, error } = await supabase.from("topics").insert({
-      community_id: community.id, title: trimmedTitle, body: trimmedBody, type: community.purpose === "TRAINING" ? "DISCUSSION" : type, created_by: user.id,
-    }).select("id, title, body, type, created_at, created_by").single();
+      requires_approval: isOwner && community.visibility === "PRIVATE" && approvalRequired, community_id: community.id, title: trimmedTitle, body: trimmedBody, type: community.purpose === "TRAINING" ? "DISCUSSION" : type, created_by: user.id,
+    }).select("id, title, body, type, created_at, created_by, channel_kind").single();
     if (error) {
       setMessage(error.message.includes("row-level security")
         ? "Topic creation is disabled for members of this community."
@@ -327,6 +330,7 @@ export default function CommunityPage() {
     setTitle("");
     setBody("");
     setType("DISCUSSION");
+    setApprovalRequired(false);
     setShowForm(false);
     setMessage("Topic created. Your conversation is now open.");
     setMessageTone("success");
@@ -357,11 +361,11 @@ export default function CommunityPage() {
             <span className="converge-community-head__avatar" aria-hidden="true">{community.name.charAt(0).toUpperCase()}</span>
             <div className="converge-community-head__details">
               <div className="converge-community-head__eyebrow">
-                <span>{community.purpose==="TRAINING"?"Training classroom":"Research community"}</span>
+                <span>{community.purpose==="TRAINING"?"Training classroom":community.purpose==="SOCIAL"?"Social community":"Research community"}</span>
                 <span className="converge-community-head__privacy">{community.visibility === "PRIVATE" ? "Private" : "Public"}</span>
               </div>
               <h1>{community.name}</h1>
-              <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":"A shared space for discussion, evidence and research.")}</p>
+              <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":community.purpose==="SOCIAL"?"A place for members to meet and talk.":"A shared space for discussion, evidence and research.")}</p>
               <div className="converge-community-head__meta">
                 {(community.visibility === "PUBLIC" || isOwner) && <span>{memberCount} {memberCount === 1 ? "member" : "members"}</span>}
                 {!privateLocked && <><span>{discussionCount} discussions</span>{community.purpose!=="TRAINING"&&<span>{researchCount} research rooms</span>}</>}
@@ -387,9 +391,9 @@ export default function CommunityPage() {
           <a href="#community-conversations" onClick={() => setFilter("ALL")} className={filter === "ALL" ? "is-active" : ""} aria-current={filter === "ALL" ? "location" : undefined}>All <span>{topics.length}</span></a>
           <a href="#community-conversations" onClick={() => setFilter("DISCUSSION")} className={filter === "DISCUSSION" ? "is-active" : ""} aria-current={filter === "DISCUSSION" ? "location" : undefined}>Discussions <span>{discussionCount}</span></a>
           {community.purpose!=="TRAINING"&&<a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>}{community.purpose==="TRAINING"&&<><a href="#training-curriculum">Curriculum</a><a href="#training-ai-tutor">AI tutor</a><a href="#training-assessments">Assignments</a><a href="#training-learning-analytics">Learning progress</a></>}
-          {currentIsMember && !isBanned && <a href="#community-call" className="converge-community-section-nav__call">Group call <span aria-hidden="true">↗</span></a>}
         </nav>}
 
+        {community.visibility==="PRIVATE" && !privateLocked && currentIsMember && <TopicAccessPanel key={community.id} communityId={community.id} moderate={isOwner || memberRole==="MODERATOR" || memberRole==="OWNER"}/>}
         {community.purpose==="TRAINING"&&!privateLocked&&currentIsMember&&<TrainingCurriculum key={community.id} communityId={community.id} />}
         {!privateLocked && organizerTopic && <section className="converge-community-organizer" aria-label="Latest topic from the community owner">
           <div className="converge-community-organizer__symbol" aria-hidden="true">✦</div>
@@ -401,7 +405,6 @@ export default function CommunityPage() {
           <Link href={"/topics/" + organizerTopic.id} aria-label={"Open owner topic: " + organizerTopic.title} className="converge-community-organizer__open">↗</Link>
         </section>}
 
-        {community && currentIsMember && !isBanned && <div id="community-call" className="converge-community-call-anchor"><CommunityCallCard communityId={community.id} slug={community.slug} /></div>}
 
         {message && <p role="status" className={"mt-4 rounded-lg border px-4 py-3 text-sm " + (messageTone === "error" ? "border-red-300/20 bg-red-300/[0.05] text-red-200" : "border-emerald-200/15 bg-emerald-200/[0.05] text-emerald-100")}>{message}</p>}
 
@@ -415,7 +418,7 @@ export default function CommunityPage() {
         {privateLocked && <section className={"mt-8 max-w-3xl rounded-2xl border p-6 sm:p-9 " + (isBanned ? "border-red-300/20 bg-red-300/[0.035]" : "border-amber-200/15 bg-amber-200/[0.035]")}>
           <div className={"grid size-12 place-items-center rounded-xl border text-xl " + (isBanned ? "border-red-200/20 bg-red-200/[0.06] text-red-100" : "border-amber-200/20 bg-amber-200/[0.06] text-amber-100/80")}>▣</div>
           <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-100/65">{isBanned ? "Community access restricted" : "Private community"}</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">{isBanned ? "You can no longer access this community." : community.purpose==="TRAINING"?"The classroom stays private.":"The research stays inside this community."}</h2>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">{isBanned ? "You can no longer access this community." : community.purpose==="TRAINING"?"The classroom stays private.":community.purpose==="SOCIAL"?"This community is private.":"The research stays inside this community."}</h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">{isBanned ? "A community owner or moderator has blocked your membership. You cannot join or request access unless the community owner lifts the block." : "You can see this community description, but its topics, discussions, replies, and saved research remain hidden until the owner approves your membership request."}</p>
           {!isBanned && (joinRequest?.status === "PENDING" ? <p className="mt-5 inline-flex items-center rounded-lg border border-amber-200/15 px-3 py-2 text-sm text-amber-100/80">Request sent · awaiting owner review</p> : joinRequest?.status === "REJECTED" ? <p className="mt-5 text-sm text-white/50">Your previous request was declined. You may submit a new request.</p> : <p className="mt-5 text-xs text-white/35">Access is granted individually by the community owner.</p>)}
         </section>}
@@ -426,6 +429,7 @@ export default function CommunityPage() {
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Topic title</span><input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={180} placeholder="Ask a question or state the problem" className="w-full rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50" /></label>
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Context and opening question</span><textarea value={body} onChange={(event) => setBody(event.target.value)} required rows={5} maxLength={12000} placeholder="Share background, what you already know, evidence, and what you want to understand…" className="w-full resize-y rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm leading-6 outline-none focus:border-emerald-200/50" /></label>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              {isOwner && community.visibility === "PRIVATE" && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={approvalRequired} onChange={e=>setApprovalRequired(e.target.checked)} />Require approval to join this topic</label>}
               <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Topic type</span><select value={community.purpose==="TRAINING"?"DISCUSSION":type} disabled={community.purpose==="TRAINING"} onChange={(event) => setType(event.target.value as "DISCUSSION" | "RESEARCH")} className="min-w-44 rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50"><option value="DISCUSSION">Discussion</option>{community.purpose!=="TRAINING"&&<option value="RESEARCH">Research</option>}</select></label>
               <button disabled={creating} className="rounded-lg bg-emerald-200 px-4 py-3 text-sm font-semibold text-[#0b1710] disabled:opacity-50">{creating ? "Publishing…" : "Publish topic"}</button>
             </div>

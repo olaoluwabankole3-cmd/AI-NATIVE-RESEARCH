@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const api = read("app/api/communities/[id]/call/route.ts");
+const api = read("lib/group-call-handlers.ts");
 const provider = read("lib/community-calls.ts");
 const callPage = read("app/communities/[slug]/call/page.tsx");
 const communityPage = read("app/communities/[slug]/page.tsx");
@@ -13,7 +13,7 @@ const uiLoader = read("public/cloudflare-realtimekit-loader.js");
 
 test("group call endpoints revalidate server-side membership and bans", () => {
   assert.match(api, /auth\.auth\.getUser\(\)/);
-  assert.match(api, /getCommunityAccess\(admin, id, user\.id\)/);
+  assert.match(api, /getCommunityAccess\(admin, topic\?\.data\?\.community_id \?\? id, user\.id\)/);
   assert.match(api, /if \(!access\.canParticipate\)/);
   assert.match(api, /if \(ctx\.status !== 200/);
   assert.match(api, /Only approved, unbanned community members/);
@@ -66,8 +66,10 @@ test("only current owners or moderators may kick everyone", () => {
   assert.match(provider, /status: "INACTIVE"/);
 });
 
-test("community page displays live presence card to approved members", () => {
-  assert.match(communityPage, /currentIsMember && !isBanned && <div id="community-call"[^>]*><CommunityCallCard/);
+test("topic page displays live presence card to approved members", () => {
+  assert.doesNotMatch(communityPage, /<CommunityCallCard/);
+  assert.match(read("app/topics/[id]/page.tsx"), /isCommunityMember && <CommunityCallCard topicId=/);
+  assert.match(read("app/api/topics/[id]/call/route.ts"), /groupCallHandlers\("topic"\)/);
   assert.match(card, /20000/);
   assert.match(card, /Join call/);
   assert.match(card, /Start call/);

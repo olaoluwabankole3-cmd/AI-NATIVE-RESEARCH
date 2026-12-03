@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 
 type Community = {
   id: string; name: string; slug: string; description: string | null;
-  visibility: "PUBLIC" | "PRIVATE"; purpose: "RESEARCH" | "TRAINING"; created_by: string; members_can_create_topics: boolean;
+  visibility: "PUBLIC" | "PRIVATE"; purpose: "RESEARCH" | "TRAINING" | "SOCIAL"; created_by: string; members_can_create_topics: boolean;
 };
 type JoinRequest = { id: string; community_id: string; user_id: string; message: string | null; created_at: string; status: string; profile?: { display_name: string | null; username: string | null; avatar_url: string | null } | null };
 type CommunityAgent = {
