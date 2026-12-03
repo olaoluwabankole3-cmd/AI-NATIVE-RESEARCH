@@ -10,7 +10,7 @@ export type CommunityAccess = {
   name: string;
   slug: string;
   visibility: "PUBLIC" | "PRIVATE";
-  purpose: "RESEARCH" | "TRAINING";
+  purpose: "RESEARCH" | "TRAINING" | "SOCIAL";
   created_by: string;
   members_can_create_topics: boolean;
 };

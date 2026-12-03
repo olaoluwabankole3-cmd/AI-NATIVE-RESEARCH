@@ -24,7 +24,7 @@ type Community = {
   name: string;
   slug: string;
   visibility: "PUBLIC" | "PRIVATE";
-  purpose: "RESEARCH" | "TRAINING";
+  purpose: "RESEARCH" | "TRAINING" | "SOCIAL";
   created_by: string;
 };
 

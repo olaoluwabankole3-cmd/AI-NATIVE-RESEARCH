@@ -14,7 +14,7 @@ type Community = {
   slug: string;
   description: string | null;
   visibility: "PUBLIC" | "PRIVATE";
-  purpose: "RESEARCH" | "TRAINING";
+  purpose: "RESEARCH" | "TRAINING" | "SOCIAL";
   created_by: string;
   members_can_create_topics: boolean;
 };
@@ -357,11 +357,11 @@ export default function CommunityPage() {
             <span className="converge-community-head__avatar" aria-hidden="true">{community.name.charAt(0).toUpperCase()}</span>
             <div className="converge-community-head__details">
               <div className="converge-community-head__eyebrow">
-                <span>{community.purpose==="TRAINING"?"Training classroom":"Research community"}</span>
+                <span>{community.purpose==="TRAINING"?"Training classroom":community.purpose==="SOCIAL"?"Social community":"Research community"}</span>
                 <span className="converge-community-head__privacy">{community.visibility === "PRIVATE" ? "Private" : "Public"}</span>
               </div>
               <h1>{community.name}</h1>
-              <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":"A shared space for discussion, evidence and research.")}</p>
+              <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":community.purpose==="SOCIAL"?"A place for members to meet and talk.":"A shared space for discussion, evidence and research.")}</p>
               <div className="converge-community-head__meta">
                 {(community.visibility === "PUBLIC" || isOwner) && <span>{memberCount} {memberCount === 1 ? "member" : "members"}</span>}
                 {!privateLocked && <><span>{discussionCount} discussions</span>{community.purpose!=="TRAINING"&&<span>{researchCount} research rooms</span>}</>}
@@ -415,7 +415,7 @@ export default function CommunityPage() {
         {privateLocked && <section className={"mt-8 max-w-3xl rounded-2xl border p-6 sm:p-9 " + (isBanned ? "border-red-300/20 bg-red-300/[0.035]" : "border-amber-200/15 bg-amber-200/[0.035]")}>
           <div className={"grid size-12 place-items-center rounded-xl border text-xl " + (isBanned ? "border-red-200/20 bg-red-200/[0.06] text-red-100" : "border-amber-200/20 bg-amber-200/[0.06] text-amber-100/80")}>▣</div>
           <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-100/65">{isBanned ? "Community access restricted" : "Private community"}</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">{isBanned ? "You can no longer access this community." : community.purpose==="TRAINING"?"The classroom stays private.":"The research stays inside this community."}</h2>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">{isBanned ? "You can no longer access this community." : community.purpose==="TRAINING"?"The classroom stays private.":community.purpose==="SOCIAL"?"This community is private.":"The research stays inside this community."}</h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">{isBanned ? "A community owner or moderator has blocked your membership. You cannot join or request access unless the community owner lifts the block." : "You can see this community description, but its topics, discussions, replies, and saved research remain hidden until the owner approves your membership request."}</p>
           {!isBanned && (joinRequest?.status === "PENDING" ? <p className="mt-5 inline-flex items-center rounded-lg border border-amber-200/15 px-3 py-2 text-sm text-amber-100/80">Request sent · awaiting owner review</p> : joinRequest?.status === "REJECTED" ? <p className="mt-5 text-sm text-white/50">Your previous request was declined. You may submit a new request.</p> : <p className="mt-5 text-xs text-white/35">Access is granted individually by the community owner.</p>)}
         </section>}

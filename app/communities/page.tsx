@@ -11,7 +11,7 @@ type Community = {
   slug: string;
   description: string | null;
   visibility: "PUBLIC" | "PRIVATE";
-  purpose: "RESEARCH" | "TRAINING";
+  purpose: "RESEARCH" | "TRAINING" | "SOCIAL";
   created_by: string;
 };
 type Topic = {
@@ -47,7 +47,7 @@ export default function CommunitiesPage() {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [purpose, setPurpose] = useState<"RESEARCH" | "TRAINING">("RESEARCH");
+  const [purpose, setPurpose] = useState<Community["purpose"]>("RESEARCH");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FeedFilter>("LATEST");
@@ -182,7 +182,7 @@ export default function CommunitiesPage() {
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-4xl"><span className="figma-research-title-mobile">Communities</span><span className="figma-research-title-desktop">Community spaces</span></h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-white/50">Find research communities and private training classrooms.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-white/50">Find research communities, private training classrooms and social communities.</p>
             </div>
             <button type="button" aria-expanded={showForm} aria-controls="create-community-form" onClick={() => { setShowForm((value) => !value); setMessage(""); }} className="inline-flex w-fit items-center gap-2 rounded-lg bg-emerald-200 px-4 py-2.5 text-sm font-semibold text-[#0b1710] transition hover:bg-emerald-100">
               <span className="text-lg leading-none">{showForm ? "×" : "+"}</span><span className="figma-research-action-long">{showForm ? "Close form" : "New community"}</span><span className="figma-research-action-short">{showForm ? "Close" : "New"}</span>
@@ -202,6 +202,7 @@ export default function CommunitiesPage() {
             }} className="w-full rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50">
               <option value="RESEARCH">Research</option>
               <option value="TRAINING">Training</option>
+              <option value="SOCIAL">Social</option>
             </select>
           </label>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -268,7 +269,7 @@ export default function CommunitiesPage() {
                       </span>
                     </span>
                     <span className="converge-community-landing__meta">
-                      <span>{community.purpose === "TRAINING" ? "Training · Private" : joined ? "Joined" : community.visibility === "PRIVATE" ? "Private" : "Explore"}</span>
+                      <span>{community.purpose === "TRAINING" ? "Training · Private" : community.purpose === "SOCIAL" ? "Social · " + (community.visibility === "PRIVATE" ? "Private" : "Public") : joined ? "Joined" : community.visibility === "PRIVATE" ? "Private" : "Explore"}</span>
                       <span className="converge-community-landing__chevron" aria-hidden="true">›</span>
                     </span>
                   </Link>
