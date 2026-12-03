@@ -29,7 +29,7 @@ async function authorized(topicId: string) {
   if (!user) return { error: respond({ error: "Sign in before reviewing research." }, 401) };
   const admin = await createCommunityAdminClient();
   if (!admin) return { error: respond({ error: "Research review storage is unavailable." }, 503) };
-  const access = await getTopicCommunityAccess(admin, topicId, user.id);
+  const access = await getTopicCommunityAccess(admin, topicId, user.id, auth);
   if (access.error) return { error: respond({ error: "Could not check community permissions." }, 503) };
   if (!access.topic || !access.community) return { error: respond({ error: "Research topic not found." }, 404) };
   if (!access.canParticipate) return { error: respond({ error: "Only approved, unbanned community members may review research." }, 403) };

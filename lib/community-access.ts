@@ -63,8 +63,9 @@ export async function getTopicCommunityAccess(
   admin: SupabaseClient,
   topicId: string,
   userId: string,
+  viewer: SupabaseClient,
 ) {
-  const { data: topic, error } = await admin
+  const { data: topic, error } = await viewer
     .from("topics")
     .select("id, community_id, title, body, type")
     .eq("id", topicId)

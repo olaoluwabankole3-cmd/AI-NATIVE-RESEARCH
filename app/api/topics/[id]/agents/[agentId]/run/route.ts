@@ -37,7 +37,7 @@ export async function POST(_request: Request, { params }: Params) {
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
 
-  const { data: topic, error: topicError } = await admin.from("topics")
+  const { data: topic, error: topicError } = await authClient.from("topics")
     .select("id, community_id, title, body, type").eq("id", topicId).maybeSingle();
   if (topicError || !topic) return NextResponse.json({ error: "Topic not found." }, { status: 404 });
 

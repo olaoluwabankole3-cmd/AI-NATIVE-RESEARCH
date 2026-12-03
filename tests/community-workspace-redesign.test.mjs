@@ -55,7 +55,7 @@ test("public and private membership gates are unchanged for viewing and joining"
   assert.match(community, /handleJoinPublic/);
   assert.match(community, /handleRequestAccess/);
   assert.match(community, /joinRequest\?\.status === "PENDING"/);
-  assert.match(community, /CommunityCallCard communityId=\{community\.id\}/);
+  assert.match(community, /<TopicAccessPanel/);
 });
 
 test("conversation navigation and owner/moderator management stay actionable", () => {
@@ -64,7 +64,7 @@ test("conversation navigation and owner/moderator management stay actionable", (
   }
   assert.match(community, /id="community-conversations"/);
   assert.match(community, /converge-community-section-nav/);
-  assert.match(community, /id="community-call"/);
+  assert.doesNotMatch(community, /id="community-call"/);
   assert.match(community, /converge-community-manage-menu/);
   assert.match(community, /\/members"/);
   assert.match(community, /\/settings"/);

@@ -12,8 +12,8 @@ async function dispose(p:Playback){
  if(p.audio)void p.audio.close().catch(()=>undefined);
  if(p.meeting){const m=p.meeting;void m.self.disableAudio().catch(()=>undefined);await m.leave().catch(()=>undefined);}
 }
-export function CommunityCallAI({communityId,hostJoined}:{communityId:string;hostJoined:()=>boolean}){
- const endpoint="/api/communities/"+encodeURIComponent(communityId)+"/call-ai";
+export function CommunityCallAI({communityId,topicId,hostJoined}:{communityId:string;topicId?:string;hostJoined:()=>boolean}){
+ const endpoint="/api/communities/"+encodeURIComponent(communityId)+"/call-ai"+(topicId?"?topic="+encodeURIComponent(topicId):"");
  const [config,setConfig]=useState<Config|null>(null),[choice,setChoice]=useState(""),[question,setQuestion]=useState("");
  const [attested,setAttested]=useState(false),[prepared,setPrepared]=useState<Prepared|null>(null),[busy,setBusy]=useState(false),[speaking,setSpeaking]=useState(false),[message,setMessage]=useState("");
  const play=useRef<Playback|null>(null);const pending=useRef<AbortController|null>(null);const mounted=useRef(true);

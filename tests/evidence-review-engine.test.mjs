@@ -85,7 +85,7 @@ test("report includes independently reviewed evidence without mixing other topic
 test("server API uses authenticated participation and never exposes direct client service-role access", () => {
   const api = read("app/api/topics/[id]/evidence-review/route.ts");
   assert.match(api,/auth\.getUser\(\)/);
-  assert.match(api,/getTopicCommunityAccess\(admin, topicId, user\.id\)/);
+  assert.match(api,/getTopicCommunityAccess\(admin, topicId, user\.id, auth\)/);
   assert.match(api,/!access\.canParticipate/);
   assert.match(api,/\.eq\("participant_type", "HUMAN"\)/);
   assert.match(api,/claim\.created_by_participant_id === participant!\.id/);

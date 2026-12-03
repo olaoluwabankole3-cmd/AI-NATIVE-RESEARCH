@@ -41,7 +41,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: topic, error: topicError } = await admin.from("topics").select("id, community_id, title, body, type").eq("id", topicId).single();
+  const { data: topic, error: topicError } = await authClient.from("topics").select("id, community_id, title, body, type, channel_kind").eq("id", topicId).single();
   if (topicError || !topic) return NextResponse.json({ error: "Topic not found." }, { status: 404 });
 
   const communityAccess = await getCommunityAccess(admin, topic.community_id, userId);
@@ -76,7 +76,7 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json({ error: postError?.message || "Could not publish your reply." }, { status: 500 });
   }
 
-  if (communityAccess.community.purpose === "TRAINING") return NextResponse.json({humanPost,agentPosts:[],selectedAgentIds:[],failures:[],warnings:[]});
+  if (topic.channel_kind === "ANNOUNCEMENTS" || communityAccess.community.purpose === "TRAINING") return NextResponse.json({humanPost,agentPosts:[],selectedAgentIds:[],failures:[],warnings:[]});
 
   const warnings: string[] = [];
   const { data: allParticipants, error: allParticipantsError } = await admin
