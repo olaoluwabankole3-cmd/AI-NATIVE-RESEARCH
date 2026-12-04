@@ -213,6 +213,8 @@
       background: var(--paper) !important;
       border-color: var(--rule) !important;
     }
+    .figma-topic .converge-evidence-overview span,
+    .figma-topic .converge-evidence-steps small { color: var(--muted) !important; }
     .figma-topic .converge-evidence-overview > div {
       background: var(--sheet) !important;
       border-color: var(--rule) !important;
