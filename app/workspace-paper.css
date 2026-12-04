@@ -122,3 +122,36 @@
     & .figma-topic-delete { color: #90392c !important; }
   }
 }
+
+@layer workspace-paper {
+  .figma-conversation .figma-chat-privacy {
+    background: var(--wash) !important;
+    color: var(--muted) !important;
+    border-color: var(--rule) !important;
+  }
+  .figma-conversation [class*="border-red-300"][class*="bg-red-300"] {
+    background: #fbefeb !important;
+    color: #833529 !important;
+  }
+  .figma-agents :is(.converge-specialist-directory__detail,
+    .converge-specialist-directory__profile, .converge-specialist-directory__participation) {
+    background: var(--paper) !important;
+    color: var(--ink) !important;
+    border-color: var(--rule) !important;
+  }
+  .figma-agents .converge-specialist-directory__tags span,
+  .converge-agent-profile [class~="bg-emerald-300/10"] {
+    background: var(--wash) !important;
+    color: var(--forest) !important;
+    border-color: var(--rule) !important;
+  }
+  .figma-agents .converge-specialist-directory__participation .converge-app-action--primary,
+  .figma-topic a[class~="bg-emerald-300"] {
+    background: var(--forest) !important;
+    color: var(--sheet) !important;
+  }
+  .figma-topic [class~="bg-emerald-300/[0.025]"] {
+    background: var(--sheet) !important;
+    border-color: var(--rule) !important;
+  }
+}
