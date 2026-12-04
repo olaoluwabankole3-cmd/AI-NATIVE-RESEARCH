@@ -195,3 +195,37 @@
     }
   }
 }
+
+@layer workspace-paper {
+  @media (min-width: 768px) {
+    .figma-conversation .converge-conversation-rail__title .converge-app-action,
+    .figma-agents .converge-specialist-directory__context .converge-app-action--primary,
+    .figma-topic .figma-topic-sidebar-new {
+      background: var(--forest) !important;
+      color: var(--sheet) !important;
+    }
+    .figma-conversation :is(.converge-conversation-rail__avatar, .converge-chat-context__avatar) {
+      background: var(--wash) !important;
+      color: var(--forest) !important;
+    }
+    .figma-conversation .converge-chat-composer #converge-message-composer-help,
+    .figma-topic .converge-room-tabbar {
+      background: var(--paper) !important;
+      border-color: var(--rule) !important;
+    }
+    .figma-topic .converge-evidence-overview > div {
+      background: var(--sheet) !important;
+      border-color: var(--rule) !important;
+      color: var(--ink) !important;
+    }
+    .figma-topic .converge-evidence-step-number {
+      background: var(--wash) !important;
+      color: var(--forest) !important;
+    }
+    .figma-topic .converge-evidence-steps button[aria-selected="true"] .converge-evidence-step-number {
+      background: var(--forest) !important;
+      color: var(--sheet) !important;
+    }
+    .figma-topic .converge-room-participants > span { color: var(--muted) !important; }
+  }
+}
