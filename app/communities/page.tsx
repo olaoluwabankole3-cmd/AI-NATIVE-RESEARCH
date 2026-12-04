@@ -178,7 +178,15 @@ export default function CommunitiesPage() {
           {(["ALL","JOINED","EXPLORE"] as const).map((tab,i) => <button key={tab} aria-pressed={communityView === tab} onClick={() => setCommunityView(tab)}>{["All","Joined","Explore"][i]}</button>)}
         </div>
         {message && <p role={messageTone === "error" ? "alert" : "status"}>{message}</p>}
-        {loading ? <p>Loading communities…</p> : shownCommunities.length === 0 ? <p>{search ? "No matching communities." : communityView === "JOINED" ? "You haven’t joined a community yet." : "No communities available."}</p> :
+        {process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && !loading && !communities.length && !search && communityView !== "JOINED" && <div aria-label="Design preview examples">
+          <p className="ci-sample-label">Sample communities</p>
+          {[
+            ["Lagos Fieldwork Circle", "Interview notes and field visits", "Research"],
+            ["Teaching Studio", "Private classroom · Approval required", "Training"],
+            ["Campus Commons", "Campus events and conversation", "Social"],
+          ].map(([name, description, type]) => <div className="ci-row ci-sample" key={name}><strong>{name}</strong><span>{description}</span><small>{type}</small></div>)}
+        </div>}
+        {loading ? <p>Loading communities…</p> : shownCommunities.length === 0 ? process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && !communities.length && !search && communityView !== "JOINED" ? null : <p>{search ? "No matching communities." : communityView === "JOINED" ? "You haven’t joined a community yet." : "No communities available."}</p> :
           shownCommunities.map(c => <Link className="ci-row" key={c.id} href={`/communities/${c.slug}`}>
             <strong>{c.name}</strong><span>{c.visibility === "PRIVATE" && !joinedCommunityIds.includes(c.id) ? "Private community · Approval required" : c.description}</span>
             <small>{c.purpose === "TRAINING" ? "Training" : c.purpose === "SOCIAL" ? "Social" : "Research"}</small>

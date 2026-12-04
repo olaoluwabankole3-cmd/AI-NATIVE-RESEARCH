@@ -28,3 +28,10 @@
   .ci-page .converge-app-header a[href="/sign-up"],.ci-page .converge-app-header button[aria-label*="navigation menu"] { background:transparent !important; border-color:transparent !important; color:#17553e !important; }
   .ci-page .converge-app-header button[aria-label*="navigation menu"] span.h-px { background:#17553e !important; }
 }
+@media (max-width: 767px) {
+  main.ci-page.figma-research[data-mobile-creating=false] header.converge-app-header,
+  main.ci-page.figma-research[data-mobile-creating=false] header.converge-app-header > .converge-site-header__inner { background: #faf8f2 !important; backdrop-filter: none !important; height: 58px !important; min-height: 58px !important; }
+  main.ci-page.figma-research .community-index .ci-search input[type=search] { background: transparent !important; border: 0 !important; border-radius: 0 !important; color: #222721 !important; box-shadow: none !important; }
+  .community-index .ci-sample-label { color:#58685d; font-size:12px; margin:10px 0 0; }
+  .community-index .ci-sample::after { content:none; }
+}
