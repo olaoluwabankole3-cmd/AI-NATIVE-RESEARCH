@@ -155,3 +155,26 @@
     border-color: var(--rule) !important;
   }
 }
+
+@layer workspace-paper {
+  .figma-profile .figma-profile-avatar {
+    background: var(--wash) !important;
+    color: var(--forest) !important;
+    border-color: var(--rule) !important;
+  }
+  .figma-profile .converge-profile-visibility__option {
+    background: var(--sheet) !important;
+    border: 1px solid #9aa69a !important;
+  }
+  .figma-profile .converge-profile-visibility__option.is-selected {
+    background: var(--wash) !important;
+    border-color: var(--forest) !important;
+    box-shadow: inset 0 0 0 1px var(--forest) !important;
+  }
+  .figma-profile .converge-profile-visibility__option strong { color: var(--ink) !important; }
+  .figma-profile .converge-profile-visibility__option:focus-within {
+    outline: 2px solid var(--forest); outline-offset: 2px;
+  }
+  .converge-app-page .converge-directory-summary { color: var(--muted) !important; }
+  .converge-app-page .converge-directory-summary > a { color: var(--forest) !important; }
+}
