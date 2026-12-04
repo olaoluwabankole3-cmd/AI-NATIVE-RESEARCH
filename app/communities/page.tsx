@@ -1,5 +1,6 @@
 "use client";
 
+import "./mobile-index.css";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -168,8 +169,29 @@ export default function CommunitiesPage() {
   ];
 
   return (
-    <main className="converge-app-page converge-figma figma-research min-h-screen bg-[#0b1110] text-[#edf5ee]" data-mobile-creating={showForm ? "true" : "false"}>
+    <main className="ci-page converge-app-page converge-figma figma-research min-h-screen bg-[#0b1110] text-[#edf5ee]" data-mobile-creating={showForm ? "true" : "false"}>
       <SiteHeader />
+      {!showForm && <section className="community-index" aria-label="Communities">
+        <div className="ci-title"><h1>Communities</h1><button onClick={() => { setMessage(""); setShowForm(true); }}>+ New</button></div>
+        <label className="ci-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search communities and topics" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search communities and topics" /></label>
+        <div className="ci-tabs" role="group" aria-label="Filter communities">
+          {(["ALL","JOINED","EXPLORE"] as const).map((tab,i) => <button key={tab} aria-pressed={communityView === tab} onClick={() => setCommunityView(tab)}>{["All","Joined","Explore"][i]}</button>)}
+        </div>
+        <div className="ci-body">
+          <div className="ci-directory">
+            {message && <p role={messageTone === "error" ? "alert" : "status"}>{message}</p>}
+            {loading ? <p>Loading communities…</p> : shownCommunities.length === 0 ? <p>{search ? "No matching communities." : communityView === "JOINED" ? "You haven’t joined a community yet." : "No communities available."}</p> :
+              shownCommunities.map(c => <Link className="ci-row" key={c.id} href={`/communities/${c.slug}`}>
+                <strong>{c.name}</strong><span>{c.visibility === "PRIVATE" && !joinedCommunityIds.includes(c.id) ? "Private community · Approval required" : c.description}</span>
+                <small>{c.purpose === "TRAINING" ? "Training" : "Research"}</small>
+              </Link>)}
+          </div>
+          <section className="ci-recent"><h2>Recent conversations</h2>
+            {!loading && !filteredTopics.length && <p>{search ? "No matching conversations." : "No recent conversations."}</p>}
+            {filteredTopics.map(t => <Link className="ci-row" key={t.id} href={`/topics/${t.id}`}><strong>{t.title}</strong><small>{t.community?.name} · {relativeDate(t.created_at)}</small></Link>)}
+          </section>
+        </div>
+      </section>}
       {showForm && <nav className="converge-create-mobile-back" aria-label="Create community navigation">
         <button type="button" onClick={() => setShowForm(false)}>← Communities</button>
         <strong>New community</strong>
