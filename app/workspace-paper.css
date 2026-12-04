@@ -231,3 +231,38 @@
     .figma-topic .converge-room-participants > span { color: var(--muted) !important; }
   }
 }
+
+@layer workspace-paper {
+  @media (max-width: 767px) {
+    .figma-topic .converge-reply-bubble {
+      background: var(--sheet) !important;
+      border-color: var(--rule) !important;
+      box-shadow: none !important;
+      overflow-wrap: anywhere;
+    }
+    .figma-topic .converge-topic-message[data-own="true"] .converge-reply-bubble {
+      background: var(--wash) !important;
+    }
+    .figma-topic .converge-topic-message[data-agent="true"] .converge-reply-bubble {
+      border-inline-start: 3px solid #71917c !important;
+    }
+    .figma-topic .converge-reply-bubble p { color: var(--ink) !important; line-height: 1.55 !important; }
+    .figma-topic .converge-reply-bubble .font-medium { color: var(--forest) !important; }
+    .figma-topic .converge-reply-bubble .rounded-full,
+    .figma-topic .converge-reply-avatar { background: var(--wash) !important; color: var(--forest) !important; }
+    .figma-topic .converge-reply-bubble time { color: var(--muted) !important; }
+    .figma-topic .converge-room-discussion form.converge-topic-reply {
+      background: var(--paper) !important;
+      border-color: var(--rule) !important;
+      box-shadow: none !important;
+    }
+    .figma-topic .converge-topic-compose-row {
+      background: var(--sheet) !important;
+      border-color: #9aa69a !important;
+    }
+    .figma-topic .converge-topic-compose-row:focus-within { border-color: var(--forest) !important; }
+    .figma-topic .converge-topic-compose-row textarea#topic-reply { background: transparent !important; color: var(--ink) !important; }
+    .figma-topic .converge-topic-compose-row button.converge-topic-send-button { background: var(--forest) !important; color: var(--sheet) !important; }
+    .figma-topic .converge-topic-send-button svg { color: inherit !important; }
+  }
+}

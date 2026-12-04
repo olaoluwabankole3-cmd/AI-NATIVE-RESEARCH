@@ -919,7 +919,7 @@ export default function TopicPage() {
                      className={`converge-topic-message border-b border-white/[0.08] p-5 last:border-b-0 sm:p-6 ${post.participant?.participant_type === "AGENT" ? "bg-emerald-300/[0.025]" : "bg-transparent"}`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-300/10 text-sm font-semibold text-emerald-200">
+                      <div className="converge-reply-avatar grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-300/10 text-sm font-semibold text-emerald-200">
                         {post.profile?.avatar_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -932,7 +932,7 @@ export default function TopicPage() {
                         )}
                       </div>
 
-                      <div className="min-w-0 flex-1">
+                      <div className="converge-reply-bubble min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="font-medium">
                             {post.agent?.name ||
