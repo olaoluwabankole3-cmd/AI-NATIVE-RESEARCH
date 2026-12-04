@@ -178,3 +178,20 @@
   .converge-app-page .converge-directory-summary { color: var(--muted) !important; }
   .converge-app-page .converge-directory-summary > a { color: var(--forest) !important; }
 }
+
+@layer workspace-paper {
+  @media (min-width: 768px) {
+    .converge-app-page :is(.converge-more-menu__arrow, .converge-account-menu__arrow,
+      .converge-account-menu__identity-copy > span) { color: var(--muted) !important; }
+    .figma-notifications .converge-notifications-controls {
+      background: var(--paper) !important;
+      border-color: var(--rule) !important;
+    }
+    .figma-notifications .figma-notifications-mark-all,
+    .figma-notifications .figma-notifications-inspector > a {
+      background: var(--wash) !important;
+      color: var(--forest) !important;
+      border-color: var(--rule) !important;
+    }
+  }
+}
