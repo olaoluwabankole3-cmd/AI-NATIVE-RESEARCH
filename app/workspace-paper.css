@@ -9,14 +9,14 @@
     --forest: #17553e;
     --rule: #d3d5c9;
     --wash: #e8eee5;
-    --fig-bg: var(--paper); --cx-bg: var(--paper);
-    --fig-nav: var(--paper); --cx-nav: var(--paper);
-    --fig-panel: var(--sheet); --cx-surface: var(--sheet);
-    --fig-raised: var(--wash); --cx-card: var(--sheet); --cx-raised: var(--wash);
-    --fig-hover: var(--wash); --fig-line: var(--rule); --cx-line: var(--rule);
-    --fig-text: var(--ink); --fig-muted: var(--muted); --cx-muted: var(--muted);
-    --fig-mint: var(--forest); --cx-mint: var(--forest);
-    --fig-teal: var(--forest); --cx-signal: var(--forest);
+    --fig-bg: var(--paper) !important; --cx-bg: var(--paper) !important;
+    --fig-nav: var(--paper) !important; --cx-nav: var(--paper) !important;
+    --fig-panel: var(--sheet) !important; --cx-surface: var(--sheet) !important;
+    --fig-raised: var(--wash) !important; --cx-card: var(--sheet) !important; --cx-raised: var(--wash) !important;
+    --fig-hover: var(--wash) !important; --fig-line: var(--rule) !important; --cx-line: var(--rule) !important;
+    --fig-text: var(--ink) !important; --fig-muted: var(--muted) !important; --cx-muted: var(--muted) !important;
+    --fig-mint: var(--forest) !important; --cx-mint: var(--forest) !important;
+    --fig-teal: var(--forest) !important; --cx-signal: var(--forest) !important;
     color-scheme: light;
     background: var(--paper) !important;
     color: var(--ink) !important;
@@ -77,5 +77,48 @@
     & .ci-tabs button[aria-pressed="true"] { background: transparent !important; border-bottom-color: var(--forest) !important; }
     & :is([class*="text-red"],[class*="text-rose"],[role="alert"]) { color: #90392c !important; }
     & :disabled { opacity: .6; }
+  }
+}
+
+@layer workspace-paper {
+  /* SiteHeader portals the More sheet into body. Limit its palette to workspaces. */
+  body:has(:is(.converge-app-page,.converge-paper-page)) .converge-mobile-more-panel {
+    background: #faf8f2 !important;
+    color: #222721 !important;
+    border: 1px solid #c9cec2 !important;
+    box-shadow: 0 12px 46px rgb(23 41 31 / 18%) !important;
+    overflow-y: auto;
+    & h2 { color: #222721 !important; font-family: Georgia, serif; font-weight: 400; }
+    & :is(p,small,.converge-mobile-more-panel__footer > span) { color: #515d53 !important; }
+    & :is(a,button) { background: transparent !important; color: #17553e !important; border-color: #d3d5c9 !important; }
+    & :is(strong,.converge-mobile-more-account a) { color: #263a2e !important; }
+    & :is(svg,.converge-mobile-more-link__arrow) { color: #47644f !important; }
+    & .converge-mobile-more-grid { grid-template-columns: 1fr; gap: 0; }
+    & .converge-mobile-more-link { border-width: 0 0 1px !important; border-radius: 0; padding-block: 8px; }
+    & .converge-more-destination-copy, & .converge-more-destination-copy small { white-space: normal; overflow: visible; }
+    & .converge-mobile-more-count { background: #17553e !important; color: white !important; }
+    & .converge-mobile-more-panel__footer { border-color: #d3d5c9 !important; }
+    & :is(a,button):focus-visible { outline: 2px solid #17553e; outline-offset: 2px; }
+  }
+  .converge-app-page {
+    & .converge-inbox-search-field { background: var(--sheet) !important; color: var(--muted) !important; border: 1px solid #9aa69a !important; }
+    & .converge-inbox-search-field #converge-inbox-search { background: transparent !important; border: 0 !important; }
+    & .converge-inbox-search-field:focus-within { outline: 2px solid var(--forest); }
+    & :is(.figma-message-avatar,.figma-chat-avatar,.converge-specialist-directory__avatar,.figma-notifications-category-icon) { background: var(--wash) !important; color: var(--forest) !important; }
+    & :is(.figma-message-preview,.figma-messages-privacy span,.figma-agent-row-description,.figma-agent-row-copy small,.figma-chat-private-subtitle) { color: var(--muted) !important; }
+    & .figma-agent-row-view { color: var(--forest) !important; font-weight: 600; }
+    & .figma-agent-row-description { white-space: normal; }
+    & .figma-message-row > a:first-child > div:last-child { border-color: var(--rule) !important; }
+    & .converge-specialist-directory__item { border-color: var(--rule) !important; background: var(--sheet) !important; }
+    & .converge-specialist-directory__item:is([aria-pressed=true],.is-active) { background: var(--wash) !important; border-color: #809b86 !important; }
+    & .converge-mobile-dock__item .figma-dock-glyph svg { color: var(--muted) !important; }
+    & .converge-mobile-dock__item.is-active { background: transparent !important; }
+    & .converge-mobile-dock__item.is-active .figma-dock-glyph { background: var(--wash) !important; }
+    & .converge-mobile-dock__item.is-active .figma-dock-glyph svg { color: var(--forest) !important; }
+    & :is(.converge-mobile-dock__badge,.converge-nav-count) { background: var(--forest) !important; color: var(--sheet) !important; }
+    & :is(.converge-chat-composer > div:first-of-type,.figma-topic-mobile-menu-panel,.figma-notifications-mobile-toolbar details > div,.converge-account-menu__panel,.converge-more-menu) { background: var(--sheet) !important; color: var(--ink) !important; border-color: var(--rule) !important; }
+    & .converge-chat-messages > div.flex > div { background: var(--sheet) !important; color: var(--ink) !important; border-color: var(--rule) !important; }
+    & .converge-chat-messages > div.flex.justify-end > div, & .figma-notification-card.is-unread { background: var(--wash) !important; }
+    & .figma-topic-delete { color: #90392c !important; }
   }
 }
