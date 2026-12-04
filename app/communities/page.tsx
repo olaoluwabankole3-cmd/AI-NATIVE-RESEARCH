@@ -177,24 +177,28 @@ export default function CommunitiesPage() {
         <div className="ci-tabs" role="group" aria-label="Filter communities">
           {(["ALL","JOINED","EXPLORE"] as const).map((tab,i) => <button key={tab} aria-pressed={communityView === tab} onClick={() => setCommunityView(tab)}>{["All","Joined","Explore"][i]}</button>)}
         </div>
-        {message && <p role={messageTone === "error" ? "alert" : "status"}>{message}</p>}
-        {process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && !loading && !communities.length && !search && communityView !== "JOINED" && <div aria-label="Design preview examples">
-          <p className="ci-sample-label">Sample communities</p>
-          {[
-            ["Lagos Fieldwork Circle", "Interview notes and field visits", "Research"],
-            ["Teaching Studio", "Private classroom · Approval required", "Training"],
-            ["Campus Commons", "Campus events and conversation", "Social"],
-          ].map(([name, description, type]) => <div className="ci-row ci-sample" key={name}><strong>{name}</strong><span>{description}</span><small>{type}</small></div>)}
-        </div>}
-        {loading ? <p>Loading communities…</p> : shownCommunities.length === 0 ? process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && !communities.length && !search && communityView !== "JOINED" ? null : <p>{search ? "No matching communities." : communityView === "JOINED" ? "You haven’t joined a community yet." : "No communities available."}</p> :
-          shownCommunities.map(c => <Link className="ci-row" key={c.id} href={`/communities/${c.slug}`}>
-            <strong>{c.name}</strong><span>{c.visibility === "PRIVATE" && !joinedCommunityIds.includes(c.id) ? "Private community · Approval required" : c.description}</span>
-            <small>{c.purpose === "TRAINING" ? "Training" : c.purpose === "SOCIAL" ? "Social" : "Research"}</small>
-          </Link>)}
-        <section className="ci-recent"><h2>Recent conversations</h2>
-          {!loading && !filteredTopics.length && <p>{search ? "No matching conversations." : "No recent conversations."}</p>}
-          {filteredTopics.map(t => <Link className="ci-row" key={t.id} href={`/topics/${t.id}`}><strong>{t.title}</strong><small>{t.community?.name} · {relativeDate(t.created_at)}</small></Link>)}
-        </section>
+        <div className="ci-body">
+          <div className="ci-directory">
+            {message && <p role={messageTone === "error" ? "alert" : "status"}>{message}</p>}
+            {process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && !loading && !communities.length && !search && communityView !== "JOINED" && <div aria-label="Design preview examples">
+              <p className="ci-sample-label">Sample communities</p>
+              {[
+                ["Lagos Fieldwork Circle", "Interview notes and field visits", "Research"],
+                ["Teaching Studio", "Private classroom · Approval required", "Training"],
+                ["Campus Commons", "Campus events and conversation", "Social"],
+              ].map(([name, description, type]) => <div className="ci-row ci-sample" key={name}><strong>{name}</strong><span>{description}</span><small>{type}</small></div>)}
+            </div>}
+            {loading ? <p>Loading communities…</p> : shownCommunities.length === 0 ? process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && !communities.length && !search && communityView !== "JOINED" ? null : <p>{search ? "No matching communities." : communityView === "JOINED" ? "You haven’t joined a community yet." : "No communities available."}</p> :
+              shownCommunities.map(c => <Link className="ci-row" key={c.id} href={`/communities/${c.slug}`}>
+                <strong>{c.name}</strong><span>{c.visibility === "PRIVATE" && !joinedCommunityIds.includes(c.id) ? "Private community · Approval required" : c.description}</span>
+                <small>{c.purpose === "TRAINING" ? "Training" : c.purpose === "SOCIAL" ? "Social" : "Research"}</small>
+              </Link>)}
+          </div>
+          <section className="ci-recent"><h2>Recent conversations</h2>
+            {!loading && !filteredTopics.length && <p>{search ? "No matching conversations." : "No recent conversations."}</p>}
+            {filteredTopics.map(t => <Link className="ci-row" key={t.id} href={`/topics/${t.id}`}><strong>{t.title}</strong><small>{t.community?.name} · {relativeDate(t.created_at)}</small></Link>)}
+          </section>
+        </div>
       </section>}
       {showForm && <nav className="converge-create-mobile-back" aria-label="Create community navigation">
         <button type="button" onClick={() => setShowForm(false)}>← Communities</button>
