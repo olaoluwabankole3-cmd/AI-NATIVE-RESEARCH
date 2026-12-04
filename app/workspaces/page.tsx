@@ -27,7 +27,7 @@ function WorkspaceMark({ kind }: { kind: "research" | "medical" }) {
 
 export default function WorkspacesPage() {
   return (
-    <main className="min-h-screen bg-[#0b1110] text-[#edf5ee]">
+    <main className="converge-paper-page min-h-screen bg-[#0b1110] text-[#edf5ee]">
       <header className="border-b border-white/[0.08] bg-[#0b1110]/90">
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
           <Link href="/communities" aria-label="Converge home" className="flex items-center gap-3">

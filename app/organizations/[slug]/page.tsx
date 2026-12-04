@@ -208,12 +208,12 @@ export default function OrganizationDetailPage() {
     setMemberAction(null);
   }
 
-  if (loading) return <main className="min-h-screen bg-[#0b1110] text-[#edf5ee]"><SiteHeader /><div className="mx-auto max-w-5xl px-5 py-12"><div className="h-7 w-48 animate-pulse rounded bg-white/10" /><div className="mt-6 h-64 animate-pulse rounded-3xl border border-white/10 bg-white/[0.02]" /></div></main>;
+  if (loading) return <main className="converge-paper-page min-h-screen bg-[#0b1110] text-[#edf5ee]"><SiteHeader /><div className="mx-auto max-w-5xl px-5 py-12"><div className="h-7 w-48 animate-pulse rounded bg-white/10" /><div className="mt-6 h-64 animate-pulse rounded-3xl border border-white/10 bg-white/[0.02]" /></div></main>;
 
-  if (!organization) return <main className="min-h-screen bg-[#0b1110] text-[#edf5ee]"><SiteHeader /><div className="mx-auto max-w-3xl px-5 py-16 text-center"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200/80">Converge / Organisations</p><h1 className="mt-4 text-3xl font-semibold tracking-[-0.05em]">This organisation isn’t available.</h1><p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/45">{pageError || "Check the page address, or return to the organisation directory."}</p><Link href="/organizations" className="mt-6 inline-flex rounded-full bg-emerald-200 px-4 py-2.5 text-xs font-bold text-[#0b1710]">Explore organisations ↗</Link></div></main>;
+  if (!organization) return <main className="converge-paper-page min-h-screen bg-[#0b1110] text-[#edf5ee]"><SiteHeader /><div className="mx-auto max-w-3xl px-5 py-16 text-center"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200/80">Converge / Organisations</p><h1 className="mt-4 text-3xl font-semibold tracking-[-0.05em]">This organisation isn’t available.</h1><p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/45">{pageError || "Check the page address, or return to the organisation directory."}</p><Link href="/organizations" className="mt-6 inline-flex rounded-full bg-emerald-200 px-4 py-2.5 text-xs font-bold text-[#0b1710]">Explore organisations ↗</Link></div></main>;
 
   return (
-    <main className="min-h-screen bg-[#0b1110] text-[#edf5ee]">
+    <main className="converge-paper-page min-h-screen bg-[#0b1110] text-[#edf5ee]">
       <SiteHeader />
       <div className="mx-auto max-w-[1160px] px-4 pb-16 pt-5 sm:px-7 sm:pt-8">
         <Link href="/organizations" className="inline-flex items-center gap-2 text-xs font-semibold text-white/40 transition hover:text-emerald-100">← All organisations</Link>
