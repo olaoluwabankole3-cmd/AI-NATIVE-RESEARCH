@@ -1,0 +1,81 @@
+/* The workspace palette sits in a layer so legacy unlayered !important
+   declarations cannot restore the dark surfaces at a responsive breakpoint. */
+@layer workspace-paper {
+  :is(.converge-app-page, .converge-paper-page) {
+    --paper: #faf8f2;
+    --sheet: #fffdf8;
+    --ink: #222721;
+    --muted: #515d53;
+    --forest: #17553e;
+    --rule: #d3d5c9;
+    --wash: #e8eee5;
+    --fig-bg: var(--paper); --cx-bg: var(--paper);
+    --fig-nav: var(--paper); --cx-nav: var(--paper);
+    --fig-panel: var(--sheet); --cx-surface: var(--sheet);
+    --fig-raised: var(--wash); --cx-card: var(--sheet); --cx-raised: var(--wash);
+    --fig-hover: var(--wash); --fig-line: var(--rule); --cx-line: var(--rule);
+    --fig-text: var(--ink); --fig-muted: var(--muted); --cx-muted: var(--muted);
+    --fig-mint: var(--forest); --cx-mint: var(--forest);
+    --fig-teal: var(--forest); --cx-signal: var(--forest);
+    color-scheme: light;
+    background: var(--paper) !important;
+    color: var(--ink) !important;
+
+    & :is(header, nav, aside, article, section, form, [role="menu"], [role="dialog"],
+      .converge-site-header__inner, .converge-community-manage-menu__links,
+      [class*="bg-[#"], [class*="bg-white/"], [class*="bg-[radial-gradient"]) {
+      background: var(--paper) !important;
+      border-color: var(--rule) !important;
+      color: var(--ink) !important;
+      box-shadow: none !important;
+    }
+    & :is(h1,h2) {
+      font-family: Georgia, "Times New Roman", serif !important;
+      font-weight: 400 !important;
+      letter-spacing: -.04em !important;
+      color: var(--ink) !important;
+    }
+    & :is(h3,h4,strong,label,[class*="text-white"],[class*="text-[#e"],[class*="text-[#f"]) { color: var(--ink) !important; }
+    & :is(p,small,time,[class*="text-white/"],[class*="__description"],[class*="__meta"],[class*="__preview"],[class*="__eyebrow"]) { color: var(--muted) !important; }
+    & :is(a,button,summary,[class*="text-emerald"],[class*="text-green"]) { color: var(--forest) !important; }
+    & :is(button,summary,[role="tab"],.converge-community-action,.converge-primary-nav__link) {
+      border-color: var(--rule) !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    & :is(button[type="submit"],.converge-community-action--primary,[class~="bg-emerald-200"]) {
+      color: #fffdf8 !important; background: var(--forest) !important;
+    }
+    & :is([aria-pressed="true"],[aria-selected="true"],[aria-current="page"],.is-active) {
+      color: var(--forest) !important; background: var(--wash) !important;
+    }
+    & :is(input:not([type="checkbox"],[type="radio"],[type="range"]),textarea,select) {
+      color: var(--ink) !important; background: var(--sheet) !important;
+      border-color: #a3ac9f !important; box-shadow: none !important;
+    }
+    & ::placeholder { color: var(--muted) !important; opacity: 1; }
+    & :focus-visible { outline: 2px solid var(--forest) !important; outline-offset: 2px; }
+    & :is([class*="border-white"],[class*="border-emerald"],[class*="divide-white"] > *) { border-color: var(--rule) !important; }
+    & .converge-brand-image { content: url('/converge-header-lockup-green.svg') !important; }
+    & .converge-app-header button[aria-label*="navigation menu"] span.h-px { background: var(--forest) !important; }
+
+    & :is(.converge-community-head,.converge-community-conversations,.converge-community-organizer,.converge-community-conversations__list,.converge-community-conversation,.converge-community-conversation__link) {
+      background: transparent !important; border-radius: 0 !important;
+      border: 0 !important; box-shadow: none !important;
+    }
+    & .converge-community-head { padding-inline: 0 !important; border-bottom: 1px solid var(--rule) !important; }
+    & .converge-community-head h1 { font-size: clamp(2rem, 5vw, 3.6rem) !important; line-height: 1.08; }
+    & :is(.converge-community-conversation,.converge-community-organizer) { border-bottom: 1px solid var(--rule) !important; }
+    & :is(.converge-community-head__avatar,.converge-community-head__privacy,.converge-community-organizer__symbol,.converge-community-head__owner,.converge-account-avatar) {
+      color: var(--forest) !important; background: var(--wash) !important; border-color: var(--rule) !important;
+    }
+    & :is(.converge-community-conversations__tools,.converge-community-conversations__heading,.converge-community-conversations__search,.converge-community-conversations__empty,.converge-community-conversations__filters,.converge-community-join-note) {
+      color: var(--muted) !important; background: transparent !important; border-color: var(--rule) !important; box-shadow: none !important;
+    }
+    & :is(.converge-community-head__details,.converge-community-conversation__content) { min-width: 0; overflow-wrap: anywhere; }
+    & .ci-search input[type="search"] { background: transparent !important; }
+    & .ci-tabs button[aria-pressed="true"] { background: transparent !important; border-bottom-color: var(--forest) !important; }
+    & :is([class*="text-red"],[class*="text-rose"],[role="alert"]) { color: #90392c !important; }
+    & :disabled { opacity: .6; }
+  }
+}
