@@ -143,3 +143,8 @@
   }
   @media(max-width:767px){.marketing-site .cv-front {padding:38px 20px !important;}.cv-front-copy h1 {font-size:clamp(46px,12vw,70px) !important;}}
 }
+
+@layer converge-identity {
+  .figma-conversation #converge-message-composer-help {background:var(--paper) !important;color:var(--muted) !important;}
+  .cv-auth .cv-auth-cover + section {padding-block:16px !important;}
+}

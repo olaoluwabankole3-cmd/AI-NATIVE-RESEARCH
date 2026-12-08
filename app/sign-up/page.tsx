@@ -106,12 +106,10 @@ export default function SignUpPage() {
 
           <section className="mx-auto w-full max-w-[480px] py-5 lg:mx-0 lg:ml-auto">
             <div className="mb-7 lg:hidden">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#a4edc1]">Your next chapter starts here</p>
             </div>
             <div className="rounded-[28px] border border-white/[0.11] bg-[#101815]/90 p-6 shadow-[0_30px_100px_rgba(0,0,0,0.36)] backdrop-blur-2xl sm:p-9">
               <div className="mb-8">
                 <div className="mb-6 grid size-12 place-items-center rounded-[16px] border border-emerald-200/20 bg-emerald-200/[0.08] text-[21px] text-[#a4edc1]">✳</div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a4edc1]">Start exploring</p>
                 <h2 className="mt-3 text-[34px] font-bold leading-tight tracking-[-0.065em] sm:text-[39px]">Create your account.</h2>
                 <p className="mt-3 text-[13px] leading-6 text-white/50">A place for your questions, conversations, and discoveries.</p>
               </div>
@@ -191,7 +189,6 @@ export default function SignUpPage() {
                 Continue with Google
               </button>
 
-              <div className="my-6 flex items-center gap-3 text-[10px] text-white/25"><span className="h-px flex-1 bg-white/[0.09]" /><span>BETTER QUESTIONS. SHARED UNDERSTANDING.</span><span className="h-px flex-1 bg-white/[0.09]" /></div>
 
               <p className="text-center text-[12px] text-white/45">
                 Already have an account?{" "}
@@ -208,7 +205,6 @@ export default function SignUpPage() {
                 >Sign in <span aria-hidden="true">↗</span></Link>
               </p>
             </div>
-            <p className="mt-6 text-center text-[10px] leading-5 text-white/30">By joining, you can take part in communities built around shared curiosity.</p>
           </section>
         </div>
 

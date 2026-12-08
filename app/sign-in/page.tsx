@@ -90,12 +90,10 @@ export default function SignInPage() {
 
           <section className="mx-auto w-full max-w-[470px] py-5 lg:mx-0 lg:ml-auto">
             <div className="mb-7 lg:hidden">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#a4edc1]">Welcome back to Converge</p>
             </div>
             <div className="rounded-[28px] border border-white/[0.11] bg-[#101815]/90 p-6 shadow-[0_30px_100px_rgba(0,0,0,0.36)] backdrop-blur-2xl sm:p-9">
               <div className="mb-8">
                 <div className="mb-6 grid size-12 place-items-center rounded-[16px] border border-emerald-200/20 bg-emerald-200/[0.08] text-[21px] text-[#a4edc1]">↗</div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a4edc1]">Your space is waiting</p>
                 <h2 className="mt-3 text-[34px] font-bold leading-tight tracking-[-0.065em] sm:text-[39px]">Welcome back.</h2>
                 <p className="mt-3 text-[13px] leading-6 text-white/50">Sign in to pick up where your curiosity left off.</p>
               </div>
@@ -157,7 +155,6 @@ export default function SignInPage() {
                 Continue with Google
               </button>
 
-              <div className="my-6 flex items-center gap-3 text-[10px] text-white/25"><span className="h-px flex-1 bg-white/[0.09]" /><span>YOUR NEXT GOOD IDEA STARTS HERE</span><span className="h-px flex-1 bg-white/[0.09]" /></div>
 
               <p className="text-center text-[12px] text-white/45">
                 New to Converge?{" "}
@@ -174,7 +171,6 @@ export default function SignInPage() {
                 >Create an account <span aria-hidden="true">↗</span></Link>
               </p>
             </div>
-            <p className="mt-6 text-center text-[10px] leading-5 text-white/30">A space for human curiosity and AI perspectives to meet.</p>
           </section>
         </div>
 
