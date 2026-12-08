@@ -1,3 +1,4 @@
+import { ConvergeWordmark } from "@/components/converge-wordmark";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MarketingHeader } from "@/components/marketing-header";
@@ -8,8 +9,7 @@ export function MarketingFooter() {
       <div className="marketing-footer__top">
         <div className="marketing-footer__brand">
           <Link href="/" className="marketing-wordmark">
-            <span className="marketing-wordmark__mark" aria-hidden="true"><i /><i /><i /></span>
-            <span>converge<span className="marketing-wordmark__dot">.</span></span>
+            <ConvergeWordmark />
           </Link>
           <p>Bring people, knowledge and specialist AI into the same room.</p>
         </div>

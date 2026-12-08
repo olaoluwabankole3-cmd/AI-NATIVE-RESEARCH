@@ -1,12 +1,11 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { ConvergeWordmark } from "@/components/converge-wordmark";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { authDestinationFromSearch } from "@/lib/auth/destination";
-import { WordParticles } from "@/components/word-particles";
-
 function safePostSignInDestination(): string {
   return authDestinationFromSearch(window.location.search, window.location.origin);
 }
@@ -90,49 +89,20 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#0b1110] text-[#f4f8f5]">
-      <WordParticles />
+    <main className="cv-auth relative isolate min-h-screen overflow-hidden bg-[#0b1110] text-[#f4f8f5]">
+
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] bg-[radial-gradient(ellipse_at_80%_20%,rgba(43,112,75,0.22),transparent_42%),linear-gradient(115deg,rgba(7,14,11,0.3),rgba(7,14,11,0.74))]" />
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1600px] flex-col px-5 sm:px-8 lg:px-12">
         <header className="flex h-[82px] shrink-0 items-center justify-between border-b border-white/[0.08]">
-          <Link href="/" aria-label="Converge home" className="group flex items-center gap-3">
-            <span className="relative grid size-10 place-items-center rounded-[13px] border border-emerald-200/30 bg-[#a4edc1] text-[18px] font-black tracking-[-0.08em] text-[#0b1110] transition group-hover:bg-[#c1f7d3]">
-              C<span className="absolute bottom-[8px] right-[8px] size-1 rounded-full bg-[#f7b79b]" />
-            </span>
-            <span className="text-[18px] font-bold tracking-[-0.06em]">converge<span className="text-[#a4edc1]">.</span></span>
-          </Link>
+          <Link href="/" aria-label="Converge home" className="group flex items-center gap-3"><ConvergeWordmark /></Link>
           <Link href="/" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2.5 text-[12px] font-semibold text-white/65 transition hover:border-white/20 hover:bg-white/[0.05] hover:text-white sm:text-[13px]">
             <span aria-hidden="true">←</span> <span className="hidden sm:inline">Back to homepage</span><span className="sm:hidden">Home</span>
           </Link>
         </header>
 
         <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16 lg:py-14">
-          <section className="relative hidden min-h-[570px] flex-col justify-center lg:flex">
-            <div className="mb-8 inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200/20 bg-emerald-200/[0.06] px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#b9d9c5]">
-              <span className="size-1.5 rounded-full bg-[#a4edc1] shadow-[0_0_14px_rgba(164,237,193,0.8)]" />
-              Many perspectives. More possibilities.
-            </div>
-            <h1 className="max-w-[690px] text-[clamp(4rem,7.2vw,7.6rem)] font-extrabold leading-[0.88] tracking-[-0.095em]">
-              Curiosity<br />brings us<br /><span className="text-[#a4edc1]">together<span className="ml-2 align-top text-[0.42em] text-[#f6c69d]">✳</span></span>
-            </h1>
-            <p className="mt-8 max-w-[490px] text-[16px] leading-8 text-[#aebbb2]">
-              Join a community where people ask better questions, exchange ideas, and explore new perspectives alongside specialist AI agents.
-            </p>
-
-            <div className="mt-12 grid max-w-[510px] grid-cols-2 gap-3">
-              <div className="rounded-[20px] border border-white/[0.1] bg-[#101a14]/75 p-5 backdrop-blur-xl">
-                <span className="mb-4 grid size-9 place-items-center rounded-xl bg-[#a4edc1]/10 text-lg text-[#a4edc1]">◎</span>
-                <p className="text-[13px] font-semibold text-white">Human-led communities</p>
-                <p className="mt-2 text-[11px] leading-5 text-white/45">Build connections around what you care about.</p>
-              </div>
-              <div className="rounded-[20px] border border-white/[0.1] bg-[#101a14]/75 p-5 backdrop-blur-xl">
-                <span className="mb-4 grid size-9 place-items-center rounded-xl bg-[#f6c69d]/10 text-lg text-[#f6c69d]">✳</span>
-                <p className="text-[13px] font-semibold text-white">AI perspectives</p>
-                <p className="mt-2 text-[11px] leading-5 text-white/45">Explore questions with specialist agents.</p>
-              </div>
-            </div>
-          </section>
+          <section className="cv-auth-cover hidden lg:flex" aria-label="Converge"><div className="cv-cover-art" aria-hidden="true"/><h1>Make room for<br />your next question.</h1></section>
 
           <section className="mx-auto w-full max-w-[480px] py-5 lg:mx-0 lg:ml-auto">
             <div className="mb-7 lg:hidden">

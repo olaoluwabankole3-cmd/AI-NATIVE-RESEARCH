@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ConvergeWordmark } from "@/components/converge-wordmark";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,11 +21,11 @@ const links: { href: string; label: string; icon: TopNavIconName }[] = [
 ];
 
 const desktopLinks: { href: string; label: string; icon: TopNavIconName }[] = [
-  { href: "/communities", label: "Research", icon: "communities" },
+  { href: "/communities", label: "Communities", icon: "communities" },
   { href: "/people", label: "People", icon: "people" },
   { href: "/messages", label: "Messages", icon: "messages" },
-  { href: "/agents", label: "AI experts", icon: "agents" },
-  { href: "/notifications", label: "Alerts", icon: "notifications" },
+  { href: "/agents", label: "Specialists", icon: "agents" },
+  { href: "/notifications", label: "Notifications", icon: "notifications" },
 ];
 
 const moreLinks = ["/workspaces", "/calls", "/organizations", "/network"].flatMap((href) =>
@@ -86,7 +86,7 @@ function TopNavGlyph({ name }: { name: TopNavIconName }) {
 }
 
 const mobileLinksPrimary = [
-  { href: "/communities", label: "Research", kind: "spaces" },
+  { href: "/communities", label: "Spaces", kind: "spaces" },
   { href: "/people", label: "Discover", kind: "discover" },
   { href: "/messages", label: "Inbox", kind: "inbox" },
   { href: "/agents", label: "AI", kind: "agents" },
@@ -385,22 +385,7 @@ export function SiteHeader() {
     <header className={["converge-app-header sticky top-0 z-30 border-b border-white/[0.08] bg-[#0b1110]/90 text-white backdrop-blur-xl", isFocusedMobileRoute ? "converge-app-header--focused" : ""].join(" ")}>
       <div className="converge-site-header__inner mx-auto grid h-[72px] max-w-[1480px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-5 sm:px-8 lg:px-14">
         <Link href={userEmail ? "/communities" : "/"} className="converge-brand-link justify-self-start" aria-label="Converge home" onClick={() => setMobileOpen(false)}>
-          <Image
-            src="/converge-header-lockup.svg"
-            alt="Converge"
-            width={180}
-            height={42}
-            priority
-            className="converge-brand-image"
-          />
-          <Image
-            src="/converge-symbol-mint.svg"
-            alt=""
-            width={46}
-            height={46}
-            aria-hidden="true"
-            className="converge-brand-symbol"
-          />
+          <ConvergeWordmark />
         </Link>
 
         <nav aria-label="Main navigation" className="converge-primary-nav hidden items-center gap-0.5 justify-self-center lg:flex">
@@ -454,7 +439,7 @@ export function SiteHeader() {
                 <span className="converge-account-avatar" aria-hidden="true">
                   {profileAvatarUrl ? <img src={profileAvatarUrl} alt="" /> : <span>{getInitials(profileName || userEmail)}</span>}
                 </span>
-                <svg className="converge-account-caret" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <span className="cv-account-label">My account</span><svg className="converge-account-caret" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
               {accountOpen && (
                 <div id="converge-account-menu-panel" className="converge-account-menu__panel" role="menu" aria-label="Account menu">

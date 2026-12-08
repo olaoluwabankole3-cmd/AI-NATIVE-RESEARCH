@@ -174,7 +174,7 @@ export default function CommunitiesPage() {
       <SiteHeader />
       {!showForm && <section className="community-index" aria-label="Communities">
         <header className="directory-masthead">
-          <h1>Communities</h1>
+          <div className="cv-directory-heading"><h1>Communities</h1>{!loading && <p>{communities.length} {communities.length === 1 ? "community" : "communities"} · {memberCommunityCount} joined</p>}</div>
           <button type="button" className="directory-create" onClick={() => { setMessage(""); setShowForm(true); }}>New community</button>
         </header>
         <div className="directory-tools">

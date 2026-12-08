@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./converge-identity.css";
 import "./globals.css";
 import "./marketing.css";
 import "./application-redesign.css";

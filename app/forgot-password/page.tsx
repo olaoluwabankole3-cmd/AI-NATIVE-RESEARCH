@@ -3,8 +3,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { WordParticles } from "@/components/word-particles";
-
 export default function ForgotPasswordPage() {
   const supabase = useMemo(() => createClient(), []);
   const [email, setEmail] = useState("");
@@ -34,8 +32,8 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="relative isolate min-h-screen bg-[#0b1110] text-[#f4f8f5]">
-      <WordParticles />
+    <main className="cv-auth relative isolate min-h-screen bg-[#0b1110] text-[#f4f8f5]">
+
       <div className="pointer-events-none absolute inset-0 z-[2] bg-[radial-gradient(ellipse_at_70%_20%,rgba(43,112,75,0.2),transparent_50%)]" aria-hidden="true" />
       <div className="relative z-10 mx-auto flex min-h-screen max-w-[980px] flex-col px-5 sm:px-8">
         <header className="flex h-[82px] items-center justify-between border-b border-white/[0.08]">
