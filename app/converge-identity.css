@@ -109,3 +109,37 @@
   .cv-auth :is([class*="bg-[#101"],[class*="bg-[#111"],[class*="bg-[#0d"]) {background:#1c294a !important;}
   @media(max-width:767px){.marketing-site .cv-front {grid-template-columns:1fr;padding:38px 20px;gap:28px;}.cv-cover{min-height:240px;}.cv-front-copy h1{font-size:clamp(46px,12vw,70px);}}
 }
+
+@layer converge-identity {
+  .cv-brand { flex-shrink:0 !important; white-space:nowrap !important; }
+  .cv-brand i { margin-right:7px !important; flex-shrink:0 !important; }
+  .converge-app-header .converge-brand-link {
+    display:flex !important;align-items:center !important;justify-content:flex-start !important;
+    width:auto !important;height:auto !important;min-width:0 !important;max-width:none !important;background:transparent !important;border:0 !important;
+  }
+  .ci-page .directory-topics {padding:18px 20px !important;border-top:4px solid var(--cv-blue) !important;}
+  .ci-page .directory-entry .directory-initial {border:0 !important;font:750 23px/1 var(--cv-type) !important;}
+  .marketing-site .cv-front {padding:clamp(44px,8vw,126px) max(6vw,calc((100vw - 1320px)/2)) !important;}
+  .cv-front-copy h1 {font-size:clamp(52px,6.8vw,110px) !important;line-height:.93 !important;color:#141e3a !important;}
+  .cv-front-copy p {margin:25px 0 30px !important;font-size:clamp(17px,1.4vw,21px) !important;}
+  .cv-front-actions a:first-child {padding:0 17px !important;color:white !important;}
+  .cv-cover figcaption {padding:20px clamp(18px,2.5vw,38px) !important;}
+  .cv-cover figcaption small {margin-bottom:8px !important;}
+  .cv-auth-cover {padding:6% !important;}
+  .cv-auth .cv-auth-cover h1 {font-size:clamp(55px,6vw,96px) !important;line-height:.98 !important;}
+  .cv-auth input::placeholder {color:#aab6d2 !important;}
+  @media(min-width:1280px){
+    .converge-app-header .converge-primary-nav {width:100% !important;}
+    .converge-app-header .converge-nav-more {width:100% !important;position:relative !important;}
+    .converge-app-header .converge-primary-nav__link {
+      flex-direction:row !important;width:100% !important;height:auto !important;min-width:0 !important;max-width:none !important;
+      border:0 !important;position:relative !important;gap:11px !important;
+    }
+    .converge-app-header .converge-primary-nav__link::after {display:none !important;}
+    .converge-app-header .converge-nav-label {width:auto !important;position:static !important;line-height:1.25 !important;}
+    .converge-app-header .converge-account-trigger {width:auto !important;height:auto !important;padding:7px 9px !important;flex-direction:row !important;}
+    .converge-app-header .converge-site-header__actions {align-self:stretch !important;justify-content:flex-start !important;}
+    .converge-app-header .converge-brand-link {align-self:stretch !important;}
+  }
+  @media(max-width:767px){.marketing-site .cv-front {padding:38px 20px !important;}.cv-front-copy h1 {font-size:clamp(46px,12vw,70px) !important;}}
+}
