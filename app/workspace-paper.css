@@ -323,3 +323,23 @@
     }
   }
 }
+
+@layer workspace-paper {
+  .converge-community-chat .converge-community-section-nav :is(a,button) {
+    color:var(--forest) !important; background:var(--sheet) !important; border:1px solid var(--rule) !important;
+  }
+  .converge-community-chat .converge-community-section-nav :is(.is-active,[aria-pressed=true]) { background:var(--wash) !important; }
+  .converge-community-chat :is(.converge-community-organizer__body a,.converge-community-conversation__content strong) {
+    white-space:normal !important; overflow-wrap:anywhere; text-overflow:clip; -webkit-line-clamp:unset !important;
+  }
+  .figma-topic .converge-topic-messages .converge-topic-message[data-own] .converge-reply-bubble {
+    background:transparent !important; border:0 !important; box-shadow:none !important;
+  }
+  .figma-topic .converge-topic-day-separator span {
+    background:var(--paper) !important; color:var(--muted) !important; border-color:var(--rule) !important;
+  }
+  @media(max-width:767px){
+    .ci-page .community-index .directory-masthead { display:block; padding-bottom:16px; }
+    .ci-page .community-index .directory-masthead h1 { font-size:clamp(38px,11vw,52px); margin-bottom:14px; }
+  }
+}
