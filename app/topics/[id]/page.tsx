@@ -716,13 +716,12 @@ export default function TopicPage() {
         <aside className="figma-topic-desktop-navigation" aria-label="Research topics">
           <Link href="/communities" className="figma-topic-sidebar-brand">converge</Link>
           <h2>{community.name}</h2>
-          <Link className="figma-topic-sidebar-return" href={`/communities/${community.slug}`}>⌕ &nbsp; Browse community topics</Link>
+          <Link className="figma-topic-sidebar-return" href={`/communities/${community.slug}`}>← All community topics</Link>
           <p>ACTIVE TOPIC</p>
           <Link href={`/topics/${topic.id}`} aria-current="page" className="figma-topic-sidebar-active">
             <span>{topic.title}</span>
             <small>{posts.length} replies · {participatingAgents.length} specialists</small>
           </Link>
-          <Link href={`/communities/${community.slug}`} className="figma-topic-sidebar-new">+ Browse questions</Link>
         </aside>
         <div className="py-7">
           <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-white/50 sm:text-sm">
@@ -1012,7 +1011,7 @@ export default function TopicPage() {
               {message && (
                 <p role={messageTone === "error" ? "alert" : "status"} className={`converge-topic-feedback mt-3 text-sm ${messageTone === "error" ? "text-red-200" : messageTone === "success" ? "text-emerald-200" : "text-white/60"}`}>{message}</p>
               )}
-              <p className="converge-topic-compose-hint mt-3 text-xs text-white/45">Your reply appears in the community discussion.</p>
+              
             </form>
             ) : (
               <div className="mt-8 rounded-2xl border border-emerald-300/15 bg-emerald-300/[0.025] p-5 sm:p-6">

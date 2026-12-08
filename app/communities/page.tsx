@@ -50,6 +50,7 @@ export default function CommunitiesPage() {
   const [description, setDescription] = useState("");
   const [purpose, setPurpose] = useState<"RESEARCH" | "TRAINING">("RESEARCH");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
+  const [directoryView, setDirectoryView] = useState<"spaces" | "topics">("spaces");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FeedFilter>("LATEST");
   const [communityView, setCommunityView] = useState<CommunityView>("ALL");
@@ -172,25 +173,40 @@ export default function CommunitiesPage() {
     <main className="ci-page converge-app-page converge-figma figma-research min-h-screen bg-[#0b1110] text-[#edf5ee]" data-mobile-creating={showForm ? "true" : "false"}>
       <SiteHeader />
       {!showForm && <section className="community-index" aria-label="Communities">
-        <div className="ci-title"><h1>Communities</h1><button onClick={() => { setMessage(""); setShowForm(true); }}>+ New</button></div>
-        <label className="ci-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search communities and topics" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search communities and topics" /></label>
-        <div className="ci-tabs" role="group" aria-label="Filter communities">
-          {(["ALL","JOINED","EXPLORE"] as const).map((tab,i) => <button key={tab} aria-pressed={communityView === tab} onClick={() => setCommunityView(tab)}>{["All","Joined","Explore"][i]}</button>)}
-        </div>
-        <div className="ci-body">
-          <div className="ci-directory">
-            {message && <p role={messageTone === "error" ? "alert" : "status"}>{message}</p>}
-            {loading ? <p>Loading communities…</p> : shownCommunities.length === 0 ? <p>{search ? "No matching communities." : communityView === "JOINED" ? "You haven’t joined a community yet." : "No communities available."}</p> :
-              shownCommunities.map(c => <Link className="ci-row" key={c.id} href={`/communities/${c.slug}`}>
-                <strong>{c.name}</strong><span>{c.visibility === "PRIVATE" && !joinedCommunityIds.includes(c.id) ? "Private community · Approval required" : c.description}</span>
-                <small>{c.purpose === "TRAINING" ? "Training" : "Research"}</small>
-              </Link>)}
+        <header className="directory-masthead">
+          <h1>Communities</h1>
+          <button type="button" className="directory-create" onClick={() => { setMessage(""); setShowForm(true); }}>New community</button>
+        </header>
+        <div className="directory-tools">
+          <div className="directory-switch" role="group" aria-label="Browse by">
+            <button type="button" aria-pressed={directoryView === "spaces"} onClick={() => setDirectoryView("spaces")}>Community list</button>
+            <button type="button" aria-pressed={directoryView === "topics"} onClick={() => setDirectoryView("topics")}>Topics</button>
           </div>
-          <section className="ci-recent"><h2>Recent conversations</h2>
-            {!loading && !filteredTopics.length && <p>{search ? "No matching conversations." : "No recent conversations."}</p>}
-            {filteredTopics.map(t => <Link className="ci-row" key={t.id} href={`/topics/${t.id}`}><strong>{t.title}</strong><small>{t.community?.name} · {relativeDate(t.created_at)}</small></Link>)}
-          </section>
+          <label className="directory-search"><span className="sr-only">Search {directoryView === "spaces" ? "communities" : "topics"}</span><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={directoryView === "spaces" ? "Search communities…" : "Search topics…"} /></label>
+          <select className="directory-scope" aria-label="Community membership filter" value={communityView} onChange={e => setCommunityView(e.target.value as typeof communityView)}>
+            <option value="ALL">All communities</option><option value="JOINED">Joined</option><option value="EXPLORE">Explore</option>
+          </select>
         </div>
+        {message && <p role={messageTone === "error" ? "alert" : "status"}>{message}</p>}
+        {loading ? <p role="status">Loading communities…</p> : <div className="directory-columns" data-view={directoryView}>
+          {directoryView === "spaces" && <div className="directory-spaces">
+            {shownCommunities.length === 0 && <p>{search ? "No matching communities." : communityView === "JOINED" ? "You haven’t joined a community yet." : "No communities available."}</p>}
+            {shownCommunities.map(c => <Link className="directory-entry" key={c.id} href={`/communities/${c.slug}`}>
+              <span className="directory-initial" aria-hidden="true" data-training={c.purpose === "TRAINING"}>{Array.from(c.name.trim())[0]}</span>
+              <div><small>{c.purpose === "TRAINING" ? "Training" : "Research"} · {c.visibility === "PRIVATE" ? "Private" : "Public"}</small>
+              <strong>{c.name}</strong>{c.description && (c.visibility !== "PRIVATE" || joinedCommunityIds.includes(c.id)) && <p>{c.description}</p>}</div>
+              <span className="directory-arrow" aria-hidden="true">↗</span>
+            </Link>)}
+          </div>}
+          <section className="directory-topics" aria-label="Recent topics">
+            {directoryView === "spaces" && <h2>Recent topics</h2>}
+            {!filteredTopics.length && <p>{search ? "No matching topics." : "No recent topics."}</p>}
+            {(directoryView === "spaces" ? filteredTopics.slice(0, 4) : filteredTopics).map(t => <Link key={t.id} href={`/topics/${t.id}`}>
+              <small>{t.community?.name} · {relativeDate(t.created_at)}</small><strong>{t.title}</strong>
+            </Link>)}
+            {directoryView === "spaces" && filteredTopics.length > 4 && <button onClick={() => setDirectoryView("topics")}>See all topics →</button>}
+          </section>
+        </div>}
       </section>}
       {showForm && <nav className="converge-create-mobile-back" aria-label="Create community navigation">
         <button type="button" onClick={() => setShowForm(false)}>← Communities</button>

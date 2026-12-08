@@ -361,7 +361,7 @@ export default function CommunityPage() {
                 <span className="converge-community-head__privacy">{community.visibility === "PRIVATE" ? "Private" : "Public"}</span>
               </div>
               <h1>{community.name}</h1>
-              <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":"A shared space for discussion, evidence and research.")}</p>
+              {community.description && <p className="converge-community-head__description">{community.description}</p>}
               <div className="converge-community-head__meta">
                 {(community.visibility === "PUBLIC" || isOwner) && <span>{memberCount} {memberCount === 1 ? "member" : "members"}</span>}
                 {!privateLocked && <><span>{discussionCount} discussions</span>{community.purpose!=="TRAINING"&&<span>{researchCount} research rooms</span>}</>}
@@ -392,9 +392,9 @@ export default function CommunityPage() {
 
         {community.purpose==="TRAINING"&&!privateLocked&&currentIsMember&&<TrainingCurriculum key={community.id} communityId={community.id} />}
         {!privateLocked && organizerTopic && <section className="converge-community-organizer" aria-label="Latest topic from the community owner">
-          <div className="converge-community-organizer__symbol" aria-hidden="true">✦</div>
+          
           <div className="converge-community-organizer__body">
-            <p>FROM THE COMMUNITY OWNER <span>· {relativeDate(organizerTopic.created_at)}</span></p>
+            <p>From the community owner <span>· {relativeDate(organizerTopic.created_at)}</span></p>
             <Link href={"/topics/" + organizerTopic.id}>{organizerTopic.title}</Link>
             <span className="converge-community-organizer__preview">{organizerTopic.body}</span>
           </div>
@@ -436,9 +436,9 @@ export default function CommunityPage() {
           <section id="community-conversations" className="converge-community-conversations min-w-0 scroll-mt-32" aria-label="Community discussions and research rooms">
             <div className="converge-community-conversations__heading">
               <div>
-                <p className="converge-community-conversations__eyebrow">COMMUNITY CONVERSATIONS</p>
-                <h2>{filter === "RESEARCH" ? "Research rooms" : filter === "DISCUSSION" ? "Discussions" : "All conversations"}</h2>
-                <p>{visibleTopics.length} {visibleTopics.length === 1 ? "conversation" : "conversations"} · most recently active first</p>
+
+                <h2>{filter === "RESEARCH" ? "Research rooms" : filter === "DISCUSSION" ? "Discussions" : "Topics"}</h2>
+                <p>{visibleTopics.length} {visibleTopics.length === 1 ? "conversation" : "conversations"} · latest activity first</p>
               </div>
               {canCreateTopic && <button type="button" className="converge-community-conversations__new" onClick={() => { setShowForm(true); setMessage(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>+ New topic</button>}
             </div>
