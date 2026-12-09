@@ -569,6 +569,7 @@ const floatingPositionKey = "converge.mobileNavigationPosition";
 
 function FloatingNavigation({ children, focused }: { children: React.ReactNode; focused: boolean }) {
   const [open, setOpen] = useState(false);
+  const [arc, setArc] = useState({ left: false, below: false, scale: 1 });
   const [typing, setTyping] = useState(false);
   const launcher = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ x: number; y: number }>();
@@ -585,6 +586,7 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
     }
     function resize() {
       setPosition(p => p && bound(p.x, p.y));
+      setOpen(false);
     }
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
@@ -642,9 +644,24 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
     setPosition(bound(event.clientX - active.dx, event.clientY - active.dy));
   }
 
+  function toggleShortcuts() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = trigger.current?.getBoundingClientRect();
+    if (!rect) return;
+    const left = rect.left + rect.width / 2 <= window.innerWidth / 2;
+    const below = rect.top + rect.height / 2 <= window.innerHeight / 2;
+    const horizontalRoom = left ? window.innerWidth - rect.right : rect.left;
+    const verticalRoom = below ? window.innerHeight - rect.bottom : rect.top;
+    setArc({ left, below, scale: Math.min(1, Math.max(0, (Math.min(horizontalRoom, verticalRoom) - 10) / 154)) });
+    setOpen(true);
+  }
+
   if (typeof document === "undefined" || (focused && typing)) return null;
   return createPortal(<div ref={launcher} className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: focused ? "calc(90px + env(safe-area-inset-bottom))" : "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
-    data-below={position ? position.y < 175 : false} data-left={position ? position.x + 28 < innerWidth / 2 : false}
+    data-below={arc.below} data-left={arc.left}
     onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); } }}>
     <button ref={trigger} className="floating-nav-trigger" type="button" aria-label={open ? "Close navigation shortcuts" : "Open navigation shortcuts"}
       aria-expanded={open} aria-controls="floating-nav-actions" onPointerDown={start} onPointerMove={move}
@@ -660,10 +677,10 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
         drag.current = null;
       }}
       onPointerCancel={() => { drag.current = null; }}
-      onClick={event => { if (event.detail && (suppressClick.current || drag.current?.moved)) return; setOpen(value => !value); }}>
+      onClick={event => { if (event.detail && (suppressClick.current || drag.current?.moved)) return; toggleShortcuts(); }}>
       <span aria-hidden="true">{open ? "×" : "C"}</span>
     </button>
-    <div id="floating-nav-actions" hidden={!open} onClick={event => {
+    <div id="floating-nav-actions" style={{ "--arc-size": arc.scale } as React.CSSProperties} hidden={!open} onClick={event => {
       if (event.target instanceof Element && event.target.closest("a")) setOpen(false);
     }}>{children}</div>
   </div>, document.body);
