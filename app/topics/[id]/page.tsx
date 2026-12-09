@@ -1,5 +1,6 @@
 "use client";
 
+import { CommunityCallCard } from "@/components/community-call-card";
 import Link from "next/link";
 import { Fragment, FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -737,6 +738,7 @@ export default function TopicPage() {
             {community.created_by === currentUserId && <Link href={"/communities/" + community.slug + "/settings"} className="ml-auto text-xs text-emerald-200 hover:text-white">Community settings ↗</Link>}
           </nav>
 
+          {isCommunityMember && <CommunityCallCard topicId={topic.id} />}
           <article className="converge-topic-hero mt-5 rounded-2xl border border-white/10 bg-[#0b1714] p-6 sm:p-8">
             <p className="figma-topic-eyebrow">{community.purpose==="TRAINING"?"CLASSROOM":topic.type === "RESEARCH" ? "RESEARCH ROOM" : "DISCUSSION"} · {community.name}</p>
             <div className="flex flex-wrap items-center gap-3">

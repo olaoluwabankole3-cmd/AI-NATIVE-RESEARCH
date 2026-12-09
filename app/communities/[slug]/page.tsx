@@ -6,7 +6,6 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SiteHeader } from "@/components/site-header";
-import { CommunityCallCard } from "@/components/community-call-card";
 
 type Community = {
   id: string;
@@ -387,7 +386,6 @@ export default function CommunityPage() {
           <a href="#community-conversations" onClick={() => setFilter("ALL")} className={filter === "ALL" ? "is-active" : ""} aria-current={filter === "ALL" ? "location" : undefined}>All <span>{topics.length}</span></a>
           <a href="#community-conversations" onClick={() => setFilter("DISCUSSION")} className={filter === "DISCUSSION" ? "is-active" : ""} aria-current={filter === "DISCUSSION" ? "location" : undefined}>Discussions <span>{discussionCount}</span></a>
           {community.purpose!=="TRAINING"&&<a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>}{community.purpose==="TRAINING"&&<><a href="#training-curriculum">Curriculum</a><a href="#training-ai-tutor">AI tutor</a><a href="#training-assessments">Assignments</a><a href="#training-learning-analytics">Learning progress</a></>}
-          {currentIsMember && !isBanned && <a href="#community-call" className="converge-community-section-nav__call">Group call <span aria-hidden="true">↗</span></a>}
         </nav>}
 
         {community.purpose==="TRAINING"&&!privateLocked&&currentIsMember&&<TrainingCurriculum key={community.id} communityId={community.id} />}
@@ -401,7 +399,6 @@ export default function CommunityPage() {
           <Link href={"/topics/" + organizerTopic.id} aria-label={"Open owner topic: " + organizerTopic.title} className="converge-community-organizer__open">↗</Link>
         </section>}
 
-        {community && currentIsMember && !isBanned && <div id="community-call" className="converge-community-call-anchor"><CommunityCallCard communityId={community.id} slug={community.slug} /></div>}
 
         {message && <p role="status" className={"mt-4 rounded-lg border px-4 py-3 text-sm " + (messageTone === "error" ? "border-red-300/20 bg-red-300/[0.05] text-red-200" : "border-emerald-200/15 bg-emerald-200/[0.05] text-emerald-100")}>{message}</p>}
 
