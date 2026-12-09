@@ -236,11 +236,7 @@ export function ResearchRoom({
     <section id="research-record" aria-labelledby="research-room-heading" className="converge-research-room mt-12 min-w-0 rounded-3xl border border-emerald-300/15 bg-emerald-300/[0.02] p-4 sm:p-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-emerald-300">Research room</p>
-          <h2 id="research-room-heading" className="mt-2 text-2xl font-semibold">Research evidence workspace</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/45">
-            Organize research materials, examine supporting and conflicting evidence, then prepare a reviewable outcome.
-          </p>
+          <h2 id="research-room-heading" className="mt-2 text-2xl font-semibold">Evidence record</h2>
         </div>
         <div className="flex flex-wrap gap-3">
           <button
@@ -259,42 +255,32 @@ export function ResearchRoom({
             aria-controls="converge-artifact-form"
             className="rounded-xl bg-emerald-300 px-4 py-2.5 text-sm font-semibold text-[#07110f] hover:bg-emerald-200"
           >
-            {showForm && workspaceStage === "materials" ? "Close" : "Add artifact"}
+            {showForm && workspaceStage === "materials" ? "Close" : "Add material"}
           </button>
         </div>
       </div>
 
 
-      <div className="converge-evidence-overview" aria-label="Research progress">
-        <div><strong>{artifacts.filter((item) => item.artifact_type === "CLAIM").length}</strong><span>Claims</span></div>
-        <div><strong>{artifacts.filter((item) => item.artifact_type === "SOURCE" || item.artifact_type === "EVIDENCE").length}</strong><span>Sources & evidence</span></div>
-        <div><strong>{reviewRecords.edges.length}</strong><span>Evidence links</span></div>
-        <div><strong>{reviewRecords.reviews.length}</strong><span>Peer reviews</span></div>
-      </div>
-      <nav className="converge-evidence-steps" role="tablist" aria-label="Evidence workflow steps">
+      <nav className="converge-evidence-steps" role="tablist" aria-label="Evidence sections">
         <button type="button" role="tab" id="evidence-materials-tab" aria-controls="evidence-materials-panel"
           aria-selected={workspaceStage === "materials"} onClick={() => setWorkspaceStage("materials")}>
-          <span className="converge-evidence-step-number">01</span><span><strong>Research materials</strong><small>Claims, sources & notes</small></span>
+          Materials
         </button>
         <button type="button" role="tab" id="evidence-review-tab" aria-controls="evidence-review-panel"
           aria-selected={workspaceStage === "review"} onClick={() => setWorkspaceStage("review")}>
-          <span className="converge-evidence-step-number">02</span><span><strong>Evidence review</strong><small>Compare & challenge</small></span>
+          Review
         </button>
         <button type="button" role="tab" id="evidence-outcome-tab" aria-controls="evidence-outcome-panel"
           aria-selected={workspaceStage === "outcome"} onClick={() => setWorkspaceStage("outcome")}>
-          <span className="converge-evidence-step-number">03</span><span><strong>Research outcome</strong><small>Decisions & export</small></span>
+          Outcome
         </button>
       </nav>
       <div className="converge-evidence-stage" id="evidence-materials-panel" role="tabpanel" aria-labelledby="evidence-materials-tab" hidden={workspaceStage !== "materials"}>
-        <div className="converge-evidence-stage-intro">
-          <div><p className="converge-evidence-kicker">STEP 01 · COLLECT</p><h3>Research materials</h3>
-            <p>Start with a claim. Add credible sources or evidence, and keep syntheses and decisions accessible in the same record.</p></div>
-        </div>
       {showForm && (
         <form id="converge-artifact-form" onSubmit={handleCreate} className="mt-5 grid min-w-0 gap-4 rounded-2xl border border-white/10 bg-black/10 p-4 sm:p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
-              <span className="mb-2 block text-sm text-white/65">Artifact type</span>
+              <span className="mb-2 block text-sm text-white/65">Material type</span>
               <select
                 value={type}
                 onChange={(event) => setType(event.target.value as ArtifactType)}
@@ -428,9 +414,9 @@ export function ResearchRoom({
         </div>
       ) : artifacts.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-white/10 p-7 text-center">
-          <p className="text-sm text-white/40">No research artifacts have been preserved yet.</p>
-          <p className="mt-2 text-xs text-white/45">Start with a claim, source, or synthesis from the current discussion.</p>
-          <button type="button" onClick={() => setShowForm(true)} className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-emerald-200/25 px-4 text-xs font-semibold text-emerald-100 hover:bg-emerald-200/[0.08]">Add your first artifact</button>
+          <p className="text-sm text-white/40">No materials saved yet.</p>
+          <p className="mt-2 text-xs text-white/45">Add a claim, source, or note to this topic.</p>
+          <button type="button" onClick={() => setShowForm(true)} className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-emerald-200/25 px-4 text-xs font-semibold text-emerald-100 hover:bg-emerald-200/[0.08]">Add a material</button>
         </div>
       ) : filteredArtifacts.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-white/15 px-5 py-10 text-center">
@@ -444,7 +430,7 @@ export function ResearchRoom({
       ) : filteredArtifacts.length > 0 ? (
         <div className="mt-6 space-y-3">
           {filteredArtifacts.map((artifact) => (
-            <article id={"research-artifact-" + artifact.id} key={artifact.id} className="min-w-0 scroll-mt-28 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
+            <article id={"research-artifact-" + artifact.id} key={artifact.id} className="evidence-material-entry min-w-0 scroll-mt-28 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:p-5">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-emerald-200">
                   {artifact.artifact_type}
@@ -499,10 +485,6 @@ export function ResearchRoom({
       </div>
 
       <div className="converge-evidence-stage" id="evidence-review-panel" role="tabpanel" aria-labelledby="evidence-review-tab" hidden={workspaceStage !== "review"}>
-        <div className="converge-evidence-stage-intro">
-          <div><p className="converge-evidence-kicker">STEP 02 · EXAMINE</p><h3>Evidence review</h3>
-            <p>Connect exact supporting or contradicting passages to claims, then ask another researcher to record an independent assessment.</p></div>
-        </div>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Evidence review view">
         <button type="button" aria-pressed={reviewView === "review"} onClick={() => setReviewView("review")}
           className={"min-h-11 rounded-xl border px-4 text-xs font-semibold "+(reviewView==="review"?"border-emerald-200/50 bg-emerald-200/10 text-emerald-100":"border-white/15 text-white/65")}>Review & verification</button>
@@ -538,10 +520,6 @@ export function ResearchRoom({
       </div>
 
       <div className="converge-evidence-stage" id="evidence-outcome-panel" role="tabpanel" aria-labelledby="evidence-outcome-tab" hidden={workspaceStage !== "outcome"}>
-        <div className="converge-evidence-stage-intro">
-          <div><p className="converge-evidence-kicker">STEP 03 · CONCLUDE</p><h3>Research outcome</h3>
-            <p>Connect conclusions to evidence, record human decisions and export an outcome that others can inspect.</p></div>
-        </div>
       {workspaceStage === "outcome" && !loading && !loadError && <OutcomeApprovalPanel key={topicId} topicId={topicId} />}
       {!loading && !loadError && (
         <ResearchLineagePanel

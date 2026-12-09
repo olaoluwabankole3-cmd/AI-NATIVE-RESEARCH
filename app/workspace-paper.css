@@ -293,3 +293,25 @@
   .converge-back-arrow { min-inline-size:44px; min-block-size:44px; display:inline-grid; place-items:center; }
   .converge-back-arrow__icon { font-size:1.25rem; line-height:1; }
 }
+
+@layer workspace-paper {
+  main.figma-topic section.converge-research-room {
+    border:0 !important; border-radius:0 !important; padding:0 !important; background:transparent !important;
+  }
+  main.figma-topic .converge-research-room .converge-evidence-steps {
+    display:flex !important; gap:clamp(8px,3vw,24px) !important;
+    border-bottom:1px solid var(--rule) !important; margin-block:18px 0 !important; padding:0 !important;
+  }
+  main.figma-topic .converge-research-room .converge-evidence-steps > button {
+    min-height:44px; min-width:0; width:auto !important; padding:8px 10px !important;
+    flex:0 1 auto; background:transparent !important; color:var(--muted) !important;
+    border:0 !important; border-radius:0 !important;
+  }
+  main.figma-topic .converge-research-room .converge-evidence-steps > button[aria-selected="true"] {
+    border-bottom:2px solid var(--forest) !important; color:var(--forest) !important; font-weight:700;
+  }
+  main.figma-topic .converge-research-room .evidence-material-entry {
+    border:0 !important; border-bottom:1px solid var(--rule) !important; border-radius:0 !important;
+    background:transparent !important; padding-inline:0 !important;
+  }
+}
