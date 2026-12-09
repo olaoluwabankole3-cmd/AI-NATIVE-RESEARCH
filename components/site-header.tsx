@@ -4,7 +4,7 @@ import "./floating-navigation.css";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { PointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
@@ -584,7 +584,7 @@ function FloatingNavigation({ children }: { children: React.ReactNode }) {
     return { x: Math.max(12, Math.min(innerWidth - 68, x)), y: Math.max(12, Math.min(innerHeight - 80, y)) };
   }
 
-  function start(event: PointerEvent<HTMLButtonElement>) {
+  function start(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     suppressClick.current = false;
@@ -592,7 +592,7 @@ function FloatingNavigation({ children }: { children: React.ReactNode }) {
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function move(event: PointerEvent<HTMLButtonElement>) {
+  function move(event: ReactPointerEvent<HTMLButtonElement>) {
     const active = drag.current;
     if (!active || (!active.moved && Math.hypot(event.clientX - active.x, event.clientY - active.y) < 7)) return;
     active.moved = true;
