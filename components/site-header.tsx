@@ -1,8 +1,10 @@
 "use client";
 
+import "./floating-navigation.css";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import type { PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
@@ -542,23 +544,73 @@ export function SiteHeader() {
       )}
       {mobileMoreOverlay}
       {authReady && userEmail && !isFocusedMobileRoute && (
-        <nav className="converge-mobile-dock" aria-label="Mobile primary navigation">
+        <FloatingNavigation>{<nav className="floating-nav-actions" aria-label="Mobile primary navigation">
           {mobileLinksPrimary.map((item) => {
             const active = isActiveDestination(pathname, item.href);
             return (
-              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setMobileOpen(false)} className={["converge-mobile-dock__item", active ? "is-active" : ""].join(" ")}>
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setMobileOpen(false)} className={["floating-nav-link", active ? "is-active" : ""].join(" ")}>
                 <span className="figma-dock-glyph"><MobileGlyph name={item.kind} /></span>
                 <span>{item.label}</span>
               </Link>
             );
           })}
-          <button ref={mobileMenuTriggerRef} type="button" aria-haspopup="dialog" aria-controls="converge-mobile-more-panel" aria-expanded={Boolean(mobileOpen && userEmail)} aria-label={mobileOpen && userEmail ? "Close More menu" : "Open More menu"} onClick={() => setMobileOpen((open) => !open)} className={["converge-mobile-dock__item", mobileOpen || !mobileLinksPrimary.some((item) => isActiveDestination(pathname, item.href)) ? "is-active" : ""].join(" ")}>
+          <button ref={mobileMenuTriggerRef} type="button" aria-haspopup="dialog" aria-controls="converge-mobile-more-panel" aria-expanded={Boolean(mobileOpen && userEmail)} aria-label={mobileOpen && userEmail ? "Close More menu" : "Open More menu"} onClick={() => setMobileOpen((open) => !open)} className={["floating-nav-link", mobileOpen || !mobileLinksPrimary.some((item) => isActiveDestination(pathname, item.href)) ? "is-active" : ""].join(" ")}>
             <span className="figma-dock-glyph"><MobileGlyph name="more" /></span>
             <span>More</span>
             {unreadNotifications > 0 && <span className="converge-mobile-dock__badge" aria-label={`${unreadNotifications} unread notifications`}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
           </button>
-        </nav>
+        </nav>}</FloatingNavigation>
       )}
     </>
   );
+}
+
+function FloatingNavigation({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<{ x: number; y: number }>();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ dx: number; dy: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+
+  useEffect(() => {
+    function resize() {
+      setPosition(p => p && bound(p.x, p.y));
+    }
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+
+  function bound(x: number, y: number) {
+    return { x: Math.max(12, Math.min(innerWidth - 68, x)), y: Math.max(12, Math.min(innerHeight - 80, y)) };
+  }
+
+  function start(event: PointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    suppressClick.current = false;
+    drag.current = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function move(event: PointerEvent<HTMLButtonElement>) {
+    const active = drag.current;
+    if (!active || (!active.moved && Math.hypot(event.clientX - active.x, event.clientY - active.y) < 7)) return;
+    active.moved = true;
+    setOpen(false);
+    setPosition(bound(event.clientX - active.dx, event.clientY - active.dy));
+  }
+
+  return <div className="floating-nav" style={position && { left: position.x, top: position.y, right: "auto", bottom: "auto" }}
+    data-below={position ? position.y < 300 : false} data-left={position ? position.x < 190 : false}
+    onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); } }}>
+    <button ref={trigger} className="floating-nav-trigger" type="button" aria-label={open ? "Close navigation shortcuts" : "Open navigation shortcuts"}
+      aria-expanded={open} aria-controls="floating-nav-actions" onPointerDown={start} onPointerMove={move}
+      onLostPointerCapture={() => { suppressClick.current = Boolean(drag.current?.moved); drag.current = null; }}
+      onClick={event => { if (event.detail && (suppressClick.current || drag.current?.moved)) return; setOpen(value => !value); }}>
+      <span aria-hidden="true">{open ? "×" : "C"}</span>
+    </button>
+    <div id="floating-nav-actions" hidden={!open} onClick={event => {
+      if (event.target instanceof Element && event.target.closest("a")) setOpen(false);
+    }}>{children}</div>
+  </div>;
 }

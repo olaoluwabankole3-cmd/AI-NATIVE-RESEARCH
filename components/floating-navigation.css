@@ -1,0 +1,14 @@
+.floating-nav { display:none; }
+@media (max-width: 1023px) {
+  .floating-nav { display:block; position:fixed; right:16px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:75; }
+  body .floating-nav .floating-nav-trigger { display:grid; place-items:center; width:56px; height:56px; border-radius:50%; border:2px solid #e8eee5 !important; background:#17553e !important; color:white !important; font:700 25px Georgia,serif; box-shadow:0 4px 14px #17291f40 !important; touch-action:none; cursor:grab; }
+  .floating-nav-trigger:active { cursor:grabbing; }
+  .floating-nav #floating-nav-actions { position:absolute; right:0; bottom:64px; width:178px; max-height: calc(100dvh - 92px); overflow:auto; background:#fffdf8; border:1px solid #c9cec2; border-radius:16px; box-shadow:0 8px 24px #17291f28; }
+  .floating-nav[data-left=true] #floating-nav-actions { left:0; right:auto; }
+  .floating-nav[data-below=true] #floating-nav-actions { top:64px; bottom:auto; }
+  body .floating-nav nav.floating-nav-actions { display:grid; padding:5px; background:#fffdf8 !important; }
+  body .floating-nav .floating-nav-link { display:flex; align-items:center; gap:10px; position:relative; padding:8px 10px; min-height:44px; text-align:left; color:#17553e !important; border-radius:9px; font:600 14px system-ui; }
+  body .floating-nav .floating-nav-link.is-active { background:#e8eee5 !important; }
+  .floating-nav-link svg { width:20px; height:20px; }
+  .floating-nav .converge-mobile-dock__badge { position:static; margin-left:auto; }
+}
