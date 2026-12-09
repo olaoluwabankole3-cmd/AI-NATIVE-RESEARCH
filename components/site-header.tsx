@@ -565,6 +565,8 @@ export function SiteHeader() {
   );
 }
 
+const floatingPositionKey = "converge.mobileNavigationPosition";
+
 function FloatingNavigation({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ x: number; y: number }>();
@@ -573,6 +575,12 @@ function FloatingNavigation({ children }: { children: React.ReactNode }) {
   const suppressClick = useRef(false);
 
   useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(floatingPositionKey) ?? "null");
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) setPosition(bound(saved.x, saved.y));
+    } catch {
+      // Navigation works with the default position when storage is unavailable.
+    }
     function resize() {
       setPosition(p => p && bound(p.x, p.y));
     }
@@ -601,11 +609,21 @@ function FloatingNavigation({ children }: { children: React.ReactNode }) {
   }
 
   return <div className="floating-nav" style={position && { left: position.x, top: position.y, right: "auto", bottom: "auto" }}
-    data-below={position ? position.y < 300 : false} data-left={position ? position.x < 190 : false}
+    data-below={position ? position.y < 175 : false} data-left={position ? position.x + 28 < innerWidth / 2 : false}
     onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); } }}>
     <button ref={trigger} className="floating-nav-trigger" type="button" aria-label={open ? "Close navigation shortcuts" : "Open navigation shortcuts"}
-      aria-expanded={open} aria-controls="floating-nav-actions" onPointerDown={start} onPointerMove={move}
-      onLostPointerCapture={() => { suppressClick.current = Boolean(drag.current?.moved); drag.current = null; }}
+      aria-expanded={open} aria-controls="floating-nav-actions" onPointerDown={start} onPointerMove={move} onPointerUp={move}
+      onLostPointerCapture={event => {
+        suppressClick.current = Boolean(drag.current?.moved);
+        if (drag.current?.moved) {
+          try {
+            localStorage.setItem(floatingPositionKey, JSON.stringify(bound(event.clientX - drag.current.dx, event.clientY - drag.current.dy)));
+          } catch {
+            // Keep the position for the current page when storage is unavailable.
+          }
+        }
+        drag.current = null;
+      }}
       onClick={event => { if (event.detail && (suppressClick.current || drag.current?.moved)) return; setOpen(value => !value); }}>
       <span aria-hidden="true">{open ? "×" : "C"}</span>
     </button>

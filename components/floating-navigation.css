@@ -12,3 +12,43 @@
   .floating-nav-link svg { width:20px; height:20px; }
   .floating-nav .converge-mobile-dock__badge { position:static; margin-left:auto; }
 }
+
+@media (max-width: 1023px) {
+  .floating-nav { --arc-x:-1; --arc-y:-1; }
+  .floating-nav[data-left=true] { --arc-x:1; }
+  .floating-nav[data-below=true] { --arc-y:1; }
+  body .floating-nav .floating-nav-trigger {
+    background:rgba(18,82,57,.92) !important;
+    backdrop-filter:blur(10px);
+  }
+  body .floating-nav .floating-nav-trigger[aria-expanded=true] { scale:1.08; }
+  .floating-nav #floating-nav-actions {
+    inset:0 !important; width:56px; height:56px; overflow:visible;
+    background:none; border:0; box-shadow:none; pointer-events:none;
+  }
+  body .floating-nav nav.floating-nav-actions {
+    display:block; padding:0; background:transparent !important;
+  }
+  body .floating-nav .floating-nav-link {
+    position:absolute; inset:0 auto auto 0; width:56px; height:56px;
+    display:flex; flex-direction:column; justify-content:center; gap:2px; padding:3px;
+    border-radius:50%; background:#fffdf8 !important; border:1px solid #a7baab;
+    font:600 10px system-ui; pointer-events:auto;
+    transform:translate(calc(var(--x) * var(--arc-x) * var(--arc-size,1)), calc(var(--y) * var(--arc-y) * var(--arc-size,1)));
+    animation:converge-shortcut-open .2s ease-out both;
+  }
+  .floating-nav-link:nth-child(1) { --x:154px; --y:0px; }
+  .floating-nav-link:nth-child(2) { --x:142px; --y:59px; }
+  .floating-nav-link:nth-child(3) { --x:109px; --y:109px; }
+  .floating-nav-link:nth-child(4) { --x:59px; --y:142px; }
+  .floating-nav-link:nth-child(5) { --x:0px; --y:154px; }
+  .floating-nav .converge-mobile-dock__badge { position:absolute; inset:0 0 auto auto; }
+  @keyframes converge-shortcut-open {
+    from { transform:translate(0,0) scale(.35); opacity:0; }
+    to { opacity:1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body .floating-nav .floating-nav-link { animation:none; }
+  }
+}
+@media (max-width:380px) { .floating-nav { --arc-size:.84; } }
