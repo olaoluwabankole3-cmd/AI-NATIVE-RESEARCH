@@ -543,8 +543,8 @@ export function SiteHeader() {
         </div>
       )}
       {mobileMoreOverlay}
-      {authReady && userEmail && !isFocusedMobileRoute && (
-        <FloatingNavigation>{<nav className="floating-nav-actions" aria-label="Mobile primary navigation">
+      {authReady && userEmail && (!isFocusedMobileRoute || /^\/(?:topics|messages)\/[^/]+\/?$/.test(pathname)) && (
+        <FloatingNavigation focused={isFocusedMobileRoute}>{<nav className="floating-nav-actions" aria-label="Mobile primary navigation">
           {mobileLinksPrimary.map((item) => {
             const active = isActiveDestination(pathname, item.href);
             return (
@@ -567,7 +567,7 @@ export function SiteHeader() {
 
 const floatingPositionKey = "converge.mobileNavigationPosition";
 
-function FloatingNavigation({ children }: { children: React.ReactNode }) {
+function FloatingNavigation({ children, focused }: { children: React.ReactNode; focused: boolean }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ x: number; y: number }>();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -608,7 +608,7 @@ function FloatingNavigation({ children }: { children: React.ReactNode }) {
     setPosition(bound(event.clientX - active.dx, event.clientY - active.dy));
   }
 
-  return <div className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
+  return <div className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: focused ? "calc(90px + env(safe-area-inset-bottom))" : "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
     data-below={position ? position.y < 175 : false} data-left={position ? position.x + 28 < innerWidth / 2 : false}
     onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); } }}>
     <button ref={trigger} className="floating-nav-trigger" type="button" aria-label={open ? "Close navigation shortcuts" : "Open navigation shortcuts"}
