@@ -76,3 +76,27 @@
     border-color: #14583d !important;
   }
 }
+
+@media (max-width: 1023px) {
+  .floating-nav #floating-nav-actions[data-compact="true"] {
+    position: fixed;
+    inset: var(--grid-y) auto auto var(--grid-x) !important;
+    width: 184px;
+    height: 120px;
+  }
+  body .floating-nav [data-compact="true"] nav.floating-nav-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    gap: 8px;
+  }
+  body .floating-nav [data-compact="true"] .floating-nav-link {
+    position: relative;
+    inset: auto;
+    transform: none;
+    animation-name: converge-compact-shortcut-open;
+  }
+  @keyframes converge-compact-shortcut-open {
+    from { transform: scale(.75); opacity: 0; }
+    to { opacity: 1; }
+  }
+}
