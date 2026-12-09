@@ -53,7 +53,7 @@ export function CommunityCallCard({ topicId }: { topicId: string }) {
               !status ? "Checking for an active call…" :
               !status.configured ? "Group calls are awaiting media-service configuration." :
               status.active ? status.participants + (status.participants === 1 ? " member is" : " members are") + " in the call. Join the conversation." :
-              "Start a voice or video conversation. Every approved community member can join."}
+              "Start a voice or video conversation. Only members with access to this topic can join."}
           </p>
         </div>
       </div>

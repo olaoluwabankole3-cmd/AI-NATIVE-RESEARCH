@@ -30,6 +30,11 @@ export function groupCallHandlers(scope: "community" | "topic") {
     if (!admin) return { status: 503 as const };
     const topic = scope === "topic" ? await auth.from("topics").select("community_id,title").eq("id",id).maybeSingle() : null;
     if (topic && !topic.data) return {status: topic.error ? 503 as const : 404 as const};
+    if (scope === "topic") {
+      const permission = await auth.rpc("topic_privacy_allows", { p_topic: id });
+      if (permission.error) return { status: 503 as const };
+      if (permission.data !== true) return { status: 403 as const };
+    }
     const access = await getCommunityAccess(admin, topic?.data?.community_id ?? id, user.id);
     if (access.error) return { status: 503 as const };
     if (!access.community) return { status: 404 as const };
@@ -39,7 +44,7 @@ export function groupCallHandlers(scope: "community" | "topic") {
   function accessError(status: number) {
     return reject(status === 401 ? "Sign in before joining community calls." :
       status === 404 ? "Community not found." :
-      status === 403 ? "Only approved, unbanned community members can join." :
+      status === 403 ? scope === "topic" ? "Only members with access to this topic can join." : "Only approved, unbanned community members can join." :
       "Could not verify community access.", status);
   }
   function providerError(error: unknown) {
