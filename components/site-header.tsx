@@ -569,6 +569,8 @@ const floatingPositionKey = "converge.mobileNavigationPosition";
 
 function FloatingNavigation({ children, focused }: { children: React.ReactNode; focused: boolean }) {
   const [open, setOpen] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const launcher = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ x: number; y: number }>();
   const trigger = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ dx: number; dy: number; x: number; y: number; moved: boolean } | null>(null);
@@ -587,6 +589,38 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !launcher.current?.contains(event.target)) setOpen(false);
+    }
+
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () => document.removeEventListener("pointerdown", dismissOutside, true);
+  }, [open]);
+
+  useEffect(() => {
+    if (!focused) return;
+
+    function updateComposerFocus(target: EventTarget | null) {
+      const editing = target instanceof Element && target.matches("textarea#topic-reply, textarea#message-body");
+      setTyping(editing);
+      if (editing) setOpen(false);
+    }
+
+    function onFocusIn(event: FocusEvent) { updateComposerFocus(event.target); }
+    function onFocusOut(event: FocusEvent) { updateComposerFocus(event.relatedTarget); }
+
+    updateComposerFocus(document.activeElement);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, [focused]);
 
   function bound(x: number, y: number) {
     return { x: Math.max(12, Math.min(innerWidth - 68, x)), y: Math.max(12, Math.min(innerHeight - 80, y)) };
@@ -608,8 +642,8 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
     setPosition(bound(event.clientX - active.dx, event.clientY - active.dy));
   }
 
-  if (typeof document === "undefined") return null;
-  return createPortal(<div className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: focused ? "calc(90px + env(safe-area-inset-bottom))" : "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
+  if (typeof document === "undefined" || (focused && typing)) return null;
+  return createPortal(<div ref={launcher} className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: focused ? "calc(90px + env(safe-area-inset-bottom))" : "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
     data-below={position ? position.y < 175 : false} data-left={position ? position.x + 28 < innerWidth / 2 : false}
     onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); } }}>
     <button ref={trigger} className="floating-nav-trigger" type="button" aria-label={open ? "Close navigation shortcuts" : "Open navigation shortcuts"}
