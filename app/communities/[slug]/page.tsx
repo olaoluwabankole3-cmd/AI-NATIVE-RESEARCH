@@ -339,7 +339,7 @@ export default function CommunityPage() {
   }
 
   if (!community) {
-    return <main className="converge-app-page min-h-screen bg-[#0b1110] px-6 py-10 text-white"><SiteHeader /><div className="mx-auto max-w-3xl py-12"><Link href="/communities" className="text-sm text-emerald-200">← All communities</Link><h1 className="mt-6 text-3xl font-semibold">Community unavailable</h1><p className="mt-3 text-sm text-white/50">{message || "This community could not be loaded."}</p></div></main>;
+    return <main className="converge-app-page min-h-screen bg-[#0b1110] px-6 py-10 text-white"><SiteHeader /><div className="mx-auto max-w-3xl py-12"><Link href="/communities" aria-label="Back to communities" className="text-sm text-emerald-200"><span aria-hidden="true" className="text-xl leading-none">←</span></Link><h1 className="mt-6 text-3xl font-semibold">Community unavailable</h1><p className="mt-3 text-sm text-white/50">{message || "This community could not be loaded."}</p></div></main>;
   }
 
   return (
@@ -350,7 +350,7 @@ export default function CommunityPage() {
         <strong>New topic</strong>
       </nav>}
       <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-7 lg:px-10">
-        <div className="converge-community-back border-b border-white/[0.09] py-5"><Link href="/communities" className="inline-flex items-center gap-2 text-xs font-medium text-white/45 transition hover:text-emerald-200">← All communities</Link></div>
+        <div className="converge-community-back border-b border-white/[0.09] py-5"><Link href="/communities" aria-label="Back to communities" className="inline-flex items-center gap-2 text-xs font-medium text-white/45 transition hover:text-emerald-200"><span aria-hidden="true" className="text-xl leading-none">←</span></Link></div>
 
         <header id="community-overview" className="converge-community-head converge-page-intro">
           <div className="converge-community-head__main">

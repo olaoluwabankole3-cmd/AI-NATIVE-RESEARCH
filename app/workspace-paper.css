@@ -266,3 +266,20 @@
     .figma-topic .converge-topic-send-button svg { color: inherit !important; }
   }
 }
+
+@layer workspace-paper {
+  .converge-app-page :is(.converge-inbox-search-field, .ci-search, .converge-community-conversations__search, .converge-topic-compose-row, .converge-chat-composer > div:first-of-type) :is(input, textarea):focus {
+    outline: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .converge-app-page :is(.converge-inbox-search-field, .ci-search, .converge-community-conversations__search, .converge-topic-compose-row, .converge-chat-composer > div:first-of-type):has(:is(input, textarea):focus) {
+    outline: 2px solid var(--forest) !important;
+    outline-offset: -2px !important;
+  }
+  .converge-community-back a[aria-label="Back to communities"] {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
