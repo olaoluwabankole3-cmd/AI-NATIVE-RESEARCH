@@ -608,7 +608,8 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
     setPosition(bound(event.clientX - active.dx, event.clientY - active.dy));
   }
 
-  return <div className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: focused ? "calc(90px + env(safe-area-inset-bottom))" : "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
+  if (typeof document === "undefined") return null;
+  return createPortal(<div className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: focused ? "calc(90px + env(safe-area-inset-bottom))" : "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
     data-below={position ? position.y < 175 : false} data-left={position ? position.x + 28 < innerWidth / 2 : false}
     onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); } }}>
     <button ref={trigger} className="floating-nav-trigger" type="button" aria-label={open ? "Close navigation shortcuts" : "Open navigation shortcuts"}
@@ -631,5 +632,5 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
     <div id="floating-nav-actions" hidden={!open} onClick={event => {
       if (event.target instanceof Element && event.target.closest("a")) setOpen(false);
     }}>{children}</div>
-  </div>;
+  </div>, document.body);
 }
