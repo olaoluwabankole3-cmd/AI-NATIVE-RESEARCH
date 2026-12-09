@@ -101,7 +101,7 @@ export default function OAuthConsent({ authorizationId }: { authorizationId: str
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_18%,rgba(43,112,75,0.22),transparent_42%),linear-gradient(115deg,rgba(7,14,11,0.18),rgba(7,14,11,0.72))]" />
       <section className="relative z-10 w-full max-w-[520px] rounded-[28px] border border-white/[0.11] bg-[#101815]/95 p-6 shadow-[0_30px_100px_rgba(0,0,0,0.36)] backdrop-blur-2xl sm:p-9">
         <Link href="/" className="mb-8 inline-flex items-center gap-2 text-[12px] font-semibold text-white/50 transition hover:text-white/85">
-          <span aria-hidden="true">←</span> Back to Converge
+          <span className="sr-only">Back to Converge</span><span aria-hidden="true" className="converge-back-arrow__icon">←</span>
         </Link>
 
         <div className="mb-6 grid size-12 place-items-center rounded-[16px] border border-emerald-200/20 bg-emerald-200/[0.08] text-[#a4edc1]">

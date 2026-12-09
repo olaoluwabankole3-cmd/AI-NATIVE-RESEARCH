@@ -36,9 +36,7 @@ export default function WorkspacesPage() {
             </span>
             <span className="text-[17px] font-bold tracking-[-0.055em]">converge<span className="text-emerald-300">.</span></span>
           </Link>
-          <Link href="/communities" className="rounded-full border border-white/10 px-4 py-2.5 text-[12px] font-semibold text-white/65 transition hover:border-white/20 hover:text-white">
-            Back to Converge
-          </Link>
+          <Link href="/communities" className="rounded-full border border-white/10 px-4 py-2.5 text-[12px] font-semibold text-white/65 transition hover:border-white/20 hover:text-white converge-back-arrow" aria-label="Back to Converge"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         </div>
       </header>
 

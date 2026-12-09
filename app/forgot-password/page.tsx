@@ -40,7 +40,7 @@ export default function ForgotPasswordPage() {
       <div className="relative z-10 mx-auto flex min-h-screen max-w-[980px] flex-col px-5 sm:px-8">
         <header className="flex h-[82px] items-center justify-between border-b border-white/[0.08]">
           <Link href="/" className="text-[19px] font-bold tracking-[-0.06em]">converge<span className="text-[#a4edc1]">.</span></Link>
-          <Link href="/sign-in" className="text-[12px] font-semibold text-[#a4edc1] hover:text-white">Back to sign in ↗</Link>
+          <Link href="/sign-in" className="text-[12px] font-semibold text-[#a4edc1] hover:text-white converge-back-arrow" aria-label="Back to sign in"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         </header>
         <div className="flex flex-1 items-center justify-center py-12">
           <section className="w-full max-w-[480px] rounded-[28px] border border-white/[0.11] bg-[#101815]/95 p-6 shadow-[0_30px_100px_rgba(0,0,0,0.36)] sm:p-9">

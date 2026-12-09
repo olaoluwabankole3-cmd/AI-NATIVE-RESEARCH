@@ -246,7 +246,7 @@ export default function CommunityCallPage() {
       <div className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
           <div className="min-w-0">
-            <Link href={backLink} className="text-xs font-semibold text-emerald-200/80 hover:text-emerald-100">← Back to community</Link>
+            <Link href={backLink} className="text-xs font-semibold text-emerald-200/80 hover:text-emerald-100 converge-back-arrow" aria-label="Back to community"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
             <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.15em] text-emerald-100/60">Cloudflare RealtimeKit · Converge</p>
             <h1 className="mt-1.5 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{view ? view.community.name : "Community group call"}</h1>
             <p className="mt-2 text-xs leading-5 text-white/50">Only approved community members can join. Keep researching while others speak.</p>
@@ -266,7 +266,7 @@ export default function CommunityCallPage() {
         {!loading && !view && <div className="mt-7 rounded-2xl border border-white/10 bg-[#14221b] p-7 sm:p-10">
           <h2 className="text-lg font-semibold">Unable to open the community call</h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-white/55">Group calling requires an approved community membership and configured Cloudflare RealtimeKit access.</p>
-          <Link href={backLink} className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-emerald-200 px-5 text-xs font-bold text-[#0b1710]">Back to community</Link>
+          <Link href={backLink} className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-emerald-200 px-5 text-xs font-bold text-[#0b1710] converge-back-arrow" aria-label="Back to community"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         </div>}
         <p className="mt-4 text-xs leading-5 text-white/40">Microphone and camera are off until you choose to enable them. Calls are not recorded or transcribed by Converge. One community room allows up to 10 participants for 30 minutes during testing.</p>
       </div>

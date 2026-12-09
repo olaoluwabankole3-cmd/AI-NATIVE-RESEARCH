@@ -300,7 +300,7 @@ export default function NotificationsPage() {
         <section><h3>A quieter workspace</h3><span>Updates remain available here without competing with your active work.</span></section>
         <p>REVIEW IN CONTEXT</p>
         <span>Open an update to see the related research, community, or person.</span>
-        <Link href="/communities">Back to research ↗</Link>
+        <Link href="/communities" aria-label="Back to research" className="converge-back-arrow"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
       </aside>
     </main>
   );

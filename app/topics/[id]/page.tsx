@@ -680,9 +680,7 @@ export default function TopicPage() {
       <main className="converge-app-page min-h-screen bg-[#07110f] text-white">
         <SiteHeader />
         <div className="mx-auto max-w-5xl px-5 py-10 sm:px-6">
-          <Link href="/communities" className="text-sm text-emerald-300 hover:text-emerald-200">
-            ← Back to communities
-          </Link>
+          <Link href="/communities" className="text-sm text-emerald-300 hover:text-emerald-200 converge-back-arrow" aria-label="Back to communities"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
           <div role="alert" className="mt-10 rounded-2xl border border-red-300/15 bg-red-300/[0.04] p-5 sm:p-8">
             <h1 className="text-2xl font-semibold">Topic unavailable</h1>
             <p className="mt-2 text-white/50">{message || "We could not load this topic."}</p>

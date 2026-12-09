@@ -102,9 +102,7 @@ export default function SignUpPage() {
             </span>
             <span className="text-[18px] font-bold tracking-[-0.06em]">converge<span className="text-[#a4edc1]">.</span></span>
           </Link>
-          <Link href="/" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2.5 text-[12px] font-semibold text-white/65 transition hover:border-white/20 hover:bg-white/[0.05] hover:text-white sm:text-[13px]">
-            <span aria-hidden="true">←</span> <span className="hidden sm:inline">Back to homepage</span><span className="sm:hidden">Home</span>
-          </Link>
+          <Link href="/" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2.5 text-[12px] font-semibold text-white/65 transition hover:border-white/20 hover:bg-white/[0.05] hover:text-white sm:text-[13px]" aria-label="Back to homepage"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         </header>
 
         <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16 lg:py-14">
@@ -245,7 +243,7 @@ export default function SignUpPage() {
         <footer className="flex flex-col gap-2 border-t border-white/[0.07] py-5 text-[10px] text-white/35 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} Converge</span>
           <span>Better questions. Shared understanding.</span>
-          <Link href="/" className="transition hover:text-white/70">Back to home ↗</Link>
+          <Link href="/" className="transition hover:text-white/70 converge-back-arrow" aria-label="Back to home"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         </footer>
       </div>
     </main>

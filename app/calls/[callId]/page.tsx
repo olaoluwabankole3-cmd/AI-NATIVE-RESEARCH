@@ -437,7 +437,7 @@ function VoiceCallPageEnabled() {
       <SiteHeader />
       <div className={["mx-auto px-3 pb-24 pt-5 sm:px-6 sm:pt-9", isVideoCall ? "max-w-[1060px]" : "max-w-[660px]"].join(" ")}>
         <div className="mb-6 flex items-center justify-between gap-3">
-          <Link href="/messages" className="text-sm font-semibold text-white/55 hover:text-emerald-100">← Messages</Link>
+          <Link href="/messages" className="text-sm font-semibold text-white/55 hover:text-emerald-100 converge-back-arrow" aria-label="Back to Messages"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
           <span className="rounded-full border border-emerald-200/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-emerald-100/80">Converge {isVideoCall ? "Video" : "Voice"}</span>
         </div>
         <section aria-label={isVideoCall ? "Video call" : "Voice call"} className="rounded-[1.5rem] border border-emerald-200/15 bg-[#101b17] p-3 text-center shadow-[0_24px_80px_rgba(0,0,0,.28)] sm:p-7">
@@ -543,7 +543,7 @@ export default function VoiceCallPage() {
   return <main className="converge-app-page min-h-screen bg-[#0b1110] text-[#edf5ee]">
     <SiteHeader />
     <section className="mx-auto max-w-2xl px-5 py-16">
-      <Link href="/messages" className="text-sm text-emerald-200">← Messages</Link>
+      <Link href="/messages" className="text-sm text-emerald-200 converge-back-arrow" aria-label="Back to Messages"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
       <h1 className="mt-7 text-3xl font-semibold">Voice calls are not enabled</h1>
       <p className="mt-3 text-sm text-white/60">Call testing requires the voice database migration and working relay.</p>
     </section>

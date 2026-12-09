@@ -144,7 +144,7 @@ export default function CommunityMembersPage() {
       <SiteHeader />
       <div className="mx-auto max-w-[1080px] px-4 pb-16 sm:px-7 lg:px-10">
         <section className="border-b border-white/[0.09] py-9 sm:py-12">
-          <Link href={`/communities/${params.slug}`} className="text-xs font-medium text-white/40 hover:text-emerald-100">← Back to community</Link>
+          <Link href={`/communities/${params.slug}`} className="text-xs font-medium text-white/40 hover:text-emerald-100 converge-back-arrow" aria-label="Back to community"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
           <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-200/80">Community workspace / Moderation</p>
           <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div><h1 className="text-3xl font-semibold tracking-[-0.055em] sm:text-4xl">Manage members</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">Remove members who no longer belong here, or block repeat issues so they cannot rejoin this community.</p></div>

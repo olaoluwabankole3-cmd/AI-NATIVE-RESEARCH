@@ -84,7 +84,7 @@ export function SpecialistDirectory({ agents }: { agents: Specialist[] }) {
         <div className="converge-directory-management"><Link href="/admin/agents" className="converge-specialist-directory__manage">Manage registry ↗</Link></div>
       </aside>
       <div id="converge-specialist-detail" tabIndex={-1} className="converge-specialist-directory__detail">
-        <button type="button" className="converge-specialist-mobile-back" onClick={() => setMobileView("list")} aria-label="Back to AI specialist list">← All specialists</button>
+        <button type="button" className="converge-specialist-mobile-back" onClick={() => setMobileView("list")} aria-label="Back to AI specialist list"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></button>
         {selected ? <>
           <p className="converge-app-eyebrow">SPECIALIST PROFILE</p>
           <h2>{selected.name}</h2>

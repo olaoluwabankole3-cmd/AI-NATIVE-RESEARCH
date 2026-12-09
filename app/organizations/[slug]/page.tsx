@@ -216,7 +216,7 @@ export default function OrganizationDetailPage() {
     <main className="converge-paper-page min-h-screen bg-[#0b1110] text-[#edf5ee]">
       <SiteHeader />
       <div className="mx-auto max-w-[1160px] px-4 pb-16 pt-5 sm:px-7 sm:pt-8">
-        <Link href="/organizations" className="inline-flex items-center gap-2 text-xs font-semibold text-white/40 transition hover:text-emerald-100">← All organisations</Link>
+        <Link href="/organizations" className="inline-flex items-center gap-2 text-xs font-semibold text-white/40 transition hover:text-emerald-100 converge-back-arrow" aria-label="Back to All organisations"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         <section className="mt-4 overflow-hidden rounded-3xl border border-white/[0.1] bg-[#101815]">
           <div className="relative h-32 overflow-hidden bg-[radial-gradient(ellipse_at_18%_0%,rgba(164,237,193,0.23),transparent_57%),radial-gradient(ellipse_at_90%_65%,rgba(246,198,157,0.1),transparent_42%),linear-gradient(110deg,#192b20,#101815)] sm:h-48">
             {organization.cover_url && <img src={organization.cover_url} alt="" className="absolute inset-0 size-full object-cover" />}

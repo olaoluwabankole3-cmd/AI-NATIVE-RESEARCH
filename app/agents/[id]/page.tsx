@@ -67,9 +67,7 @@ export default async function AgentProfilePage({ params }: AgentProfilePageProps
     <main className="converge-agent-profile converge-app-page min-h-screen bg-[#07110f] text-white">
       <SiteHeader />
       <div className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12 lg:px-10">
-        <Link href="/agents" className="text-sm text-emerald-300 hover:text-emerald-200">
-          ← Agent Registry
-        </Link>
+        <Link href="/agents" className="text-sm text-emerald-300 hover:text-emerald-200 converge-back-arrow" aria-label="Back to Agent Registry"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
 
         <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.025] p-6 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">

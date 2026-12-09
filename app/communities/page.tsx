@@ -193,7 +193,7 @@ export default function CommunitiesPage() {
         </div>
       </section>}
       {showForm && <nav className="converge-create-mobile-back" aria-label="Create community navigation">
-        <button type="button" onClick={() => setShowForm(false)}>← Communities</button>
+        <button type="button" onClick={() => setShowForm(false)}><span className="sr-only">Back to communities</span><span aria-hidden="true" className="converge-back-arrow__icon">←</span></button>
         <strong>New community</strong>
       </nav>}
       <div className="figma-research-container mx-auto max-w-[1440px] px-4 pb-16 sm:px-7 lg:px-10">

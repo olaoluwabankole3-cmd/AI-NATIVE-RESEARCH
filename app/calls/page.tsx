@@ -132,7 +132,7 @@ export default function CallsPage() {
     <SiteHeader />
     <section className="mx-auto max-w-3xl px-5 pb-28 pt-8 sm:px-8 sm:pt-12">
       <nav aria-label="Messaging navigation" className="flex items-center gap-4 text-sm">
-        <Link href="/messages" className="text-white/60 transition hover:text-emerald-200">← Messages</Link>
+        <Link href="/messages" className="text-white/60 transition hover:text-emerald-200 converge-back-arrow" aria-label="Back to Messages"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         <span aria-current="page" className="font-semibold text-emerald-100">Calls</span>
       </nav>
       <div className="mt-10 border-b border-white/10 pb-7">

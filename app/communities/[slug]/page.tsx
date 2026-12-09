@@ -346,7 +346,7 @@ export default function CommunityPage() {
     <main className="converge-app-page converge-community-chat min-h-screen bg-[#0b1110] text-[#edf5ee]" data-mobile-creating-topic={showForm && canCreateTopic ? "true" : "false"}>
       <SiteHeader />
       {showForm && canCreateTopic && <nav className="converge-create-mobile-back" aria-label="Create topic navigation">
-        <button type="button" onClick={() => setShowForm(false)}>← {community.name}</button>
+        <button type="button" onClick={() => setShowForm(false)}><span className="sr-only">Back to {community.name}</span><span aria-hidden="true" className="converge-back-arrow__icon">←</span></button>
         <strong>New topic</strong>
       </nav>}
       <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-7 lg:px-10">
@@ -492,7 +492,7 @@ export default function CommunityPage() {
 
 
             {isOwner && <Link href={"/communities/" + community.slug + "/settings"} className="block rounded-xl border border-white/[0.09] p-4 text-sm font-medium text-white/70 transition hover:border-emerald-200/25 hover:text-emerald-100">Manage community settings →</Link>}
-            <Link href="/communities" className="inline-flex text-xs font-medium text-white/40 transition hover:text-emerald-200">← Browse other communities</Link>
+            <Link href="/communities" className="inline-flex text-xs font-medium text-white/40 transition hover:text-emerald-200 converge-back-arrow" aria-label="Back to Browse other communities"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
           </aside>
         </div>}
       </div>

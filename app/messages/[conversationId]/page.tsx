@@ -379,7 +379,7 @@ export default function DirectConversationPage() {
               <div className="grid size-12 place-items-center rounded-2xl border border-red-200/15 bg-red-200/[0.05] text-xl text-red-100">!</div>
               <h2 className="mt-4 text-xl font-semibold">Conversation unavailable</h2>
               <p role="alert" className="mt-2 max-w-lg text-sm leading-6 text-white/45">{pageError}</p>
-              <Link href="/messages" className="mt-5 rounded-full bg-emerald-200 px-4 py-2.5 text-xs font-bold text-[#0b1710]">Back to inbox</Link>
+              <Link href="/messages" className="mt-5 rounded-full bg-emerald-200 px-4 py-2.5 text-xs font-bold text-[#0b1710] converge-back-arrow" aria-label="Back to inbox"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
             </div>
           ) : (
             <>
