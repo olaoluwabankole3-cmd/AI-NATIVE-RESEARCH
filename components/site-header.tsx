@@ -608,12 +608,12 @@ function FloatingNavigation({ children }: { children: React.ReactNode }) {
     setPosition(bound(event.clientX - active.dx, event.clientY - active.dy));
   }
 
-  return <div className="floating-nav" style={position && { left: position.x, top: position.y, right: "auto", bottom: "auto" }}
+  return <div className="floating-nav" style={position ? { position: "fixed", left: position.x, top: position.y, right: "auto", bottom: "auto", width: 56, height: 56 } : { position: "fixed", left: "auto", top: "auto", right: 16, bottom: "calc(18px + env(safe-area-inset-bottom))", width: 56, height: 56 }}
     data-below={position ? position.y < 175 : false} data-left={position ? position.x + 28 < innerWidth / 2 : false}
     onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); trigger.current?.focus(); } }}>
     <button ref={trigger} className="floating-nav-trigger" type="button" aria-label={open ? "Close navigation shortcuts" : "Open navigation shortcuts"}
-      aria-expanded={open} aria-controls="floating-nav-actions" onPointerDown={start} onPointerMove={move} onPointerUp={move}
-      onLostPointerCapture={event => {
+      aria-expanded={open} aria-controls="floating-nav-actions" onPointerDown={start} onPointerMove={move}
+      onPointerUp={event => {
         suppressClick.current = Boolean(drag.current?.moved);
         if (drag.current?.moved) {
           try {
@@ -624,6 +624,7 @@ function FloatingNavigation({ children }: { children: React.ReactNode }) {
         }
         drag.current = null;
       }}
+      onPointerCancel={() => { drag.current = null; }}
       onClick={event => { if (event.detail && (suppressClick.current || drag.current?.moved)) return; setOpen(value => !value); }}>
       <span aria-hidden="true">{open ? "×" : "C"}</span>
     </button>
