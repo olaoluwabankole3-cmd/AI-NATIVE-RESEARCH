@@ -164,7 +164,7 @@ main.figma-conversation :is(button,a,summary):focus-visible {
     padding:0 !important;margin:0 !important;
   }
   main.figma-topic .converge-mobile-topic-back {
-    display:grid !important;grid-template-columns:30px minmax(0,1fr) 30px;
+    display:grid !important;grid-template-columns:30px minmax(0,1fr) auto;
     align-items:center;gap:14px;
     height:82px !important;min-height:82px !important;
     margin:0 !important;padding:0 20px !important;

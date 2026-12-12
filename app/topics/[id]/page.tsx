@@ -1,6 +1,6 @@
 "use client";
 
-import { CommunityCallCard } from "@/components/community-call-card";
+import { TopicCallButton } from "@/components/community-call-card";
 import Link from "next/link";
 import { Fragment, FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -698,19 +698,22 @@ export default function TopicPage() {
         <nav className="converge-mobile-topic-back" aria-label="Research room back navigation">
           <Link href={`/communities/${community.slug}`} aria-label={`Back to ${community.name}`} className="figma-topic-mobile-back">‹</Link>
           <strong className="figma-topic-mobile-heading">{topic.title}</strong>
-          <details className="figma-topic-mobile-menu">
-            <summary aria-label="Research room options">⋯</summary>
-            <div className="figma-topic-mobile-menu-panel">
-              <Link href={`/communities/${community.slug}`}>View {community.name}</Link>
-              {topic.type === "RESEARCH" && currentParticipantId && <button type="button" onClick={() => setMobileSection("evidence")}>Open evidence record</button>}
-              {isCommunityMember && community.purpose!=="TRAINING" && <button type="button" onClick={() => setShowAgentPicker(true)}>Add AI specialist</button>}
-              {(community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || (isCommunityMember && topic.created_by === currentUserId)) && (
-                <button type="button" onClick={() => void handleDeleteTopic()} disabled={deletingTopic} className="figma-topic-delete">
-                  {deletingTopic ? "Deleting…" : "Delete topic"}
-                </button>
-              )}
-            </div>
-          </details>
+          <div className="flex items-center">
+            {isCommunityMember && <TopicCallButton topicId={topic.id} mobile />}
+            <details className="figma-topic-mobile-menu">
+              <summary aria-label="Research room options">⋯</summary>
+              <div className="figma-topic-mobile-menu-panel">
+                <Link href={`/communities/${community.slug}`}>View {community.name}</Link>
+                {topic.type === "RESEARCH" && currentParticipantId && <button type="button" onClick={() => setMobileSection("evidence")}>Open evidence record</button>}
+                {isCommunityMember && community.purpose!=="TRAINING" && <button type="button" onClick={() => setShowAgentPicker(true)}>Add AI specialist</button>}
+                {(community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || (isCommunityMember && topic.created_by === currentUserId)) && (
+                  <button type="button" onClick={() => void handleDeleteTopic()} disabled={deletingTopic} className="figma-topic-delete">
+                    {deletingTopic ? "Deleting…" : "Delete topic"}
+                  </button>
+                )}
+              </div>
+            </details>
+          </div>
         </nav>
         <aside className="figma-topic-desktop-navigation" aria-label="Research topics">
           <Link href="/communities" className="figma-topic-sidebar-brand">converge</Link>
@@ -735,10 +738,9 @@ export default function TopicPage() {
             </Link>
             <span aria-hidden="true">/</span>
             <span className="text-white/65">Topic</span>
-            {community.created_by === currentUserId && <Link href={"/communities/" + community.slug + "/settings"} className="ml-auto text-xs text-emerald-200 hover:text-white">Community settings ↗</Link>}
+            {community.created_by === currentUserId && <Link href={"/communities/" + community.slug + "/settings"} className="text-xs text-emerald-200 hover:text-white">Community settings ↗</Link>}
+            {isCommunityMember && <div className="ml-auto hidden sm:block"><TopicCallButton topicId={topic.id} /></div>}
           </nav>
-
-          {isCommunityMember && <CommunityCallCard topicId={topic.id} />}
           <article className="converge-topic-hero mt-5 rounded-2xl border border-white/10 bg-[#0b1714] p-6 sm:p-8">
             <p className="figma-topic-eyebrow">{community.purpose==="TRAINING"?"CLASSROOM":topic.type === "RESEARCH" ? "RESEARCH ROOM" : "DISCUSSION"} · {community.name}</p>
             <div className="flex flex-wrap items-center gap-3">
