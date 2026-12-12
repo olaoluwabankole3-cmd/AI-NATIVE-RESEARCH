@@ -511,7 +511,7 @@ export function ResearchRoom({
           </button>
       </div>
       {message && workspaceStage === "outcome" && <p role="status" className="mt-2 text-sm">{message}</p>}
-      {workspaceStage === "outcome" && <ResearchConclusion key={topicId} topicId={topicId} canEdit={canEditConclusion} materials={artifacts} />}
+      {workspaceStage === "outcome" && <ResearchConclusion key={"conclusion-" + topicId} topicId={topicId} canEdit={canEditConclusion} materials={artifacts} />}
       {workspaceStage === "outcome" && !loading && !loadError && <OutcomeApprovalPanel key={topicId} topicId={topicId} />}
       {!loading && !loadError && (
         <ResearchLineagePanel
