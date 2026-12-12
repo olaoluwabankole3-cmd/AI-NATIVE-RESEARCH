@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { QuestionEvidence, type QuestionEvidenceLink, type QuestionMaterial } from "@/components/question-evidence";
 import { createClient } from "@/lib/supabase/client";
 
 type Question = { id: string; parent_id: string | null; created_by: string; question: string; finding: string | null };
@@ -11,6 +12,8 @@ export function ResearchQuestions({ topicId, userId, canContribute, canModerate 
   topicId: string; userId: string; canContribute: boolean; canModerate: boolean;
 }) {
   const supabase = useMemo(() => createClient(), []);
+  const [links, setLinks] = useState<QuestionEvidenceLink[]>([]);
+  const [materials, setMaterials] = useState<QuestionMaterial[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [editor, setEditor] = useState<Editor>();
   const [loading, setLoading] = useState(true);
@@ -23,11 +26,19 @@ export function ResearchQuestions({ topicId, userId, canContribute, canModerate 
     async function load() {
       setLoading(true);
       setError("");
-      const result = await supabase.from("research_questions").select(columns).eq("topic_id", topicId)
-        .order("created_at").order("id").abortSignal(abort.signal);
+      const [result, evidence, saved] = await Promise.all([
+        supabase.from("research_questions").select(columns).eq("topic_id", topicId)
+          .order("created_at").order("id").abortSignal(abort.signal),
+        supabase.from("research_question_evidence").select("question_id,artifact_id").eq("topic_id", topicId).abortSignal(abort.signal),
+        supabase.from("research_artifacts").select("id,title,artifact_type").eq("topic_id", topicId)
+          .in("artifact_type", ["SOURCE", "EVIDENCE"]).order("title").abortSignal(abort.signal),
+      ]);
       if (abort.signal.aborted) return;
       if (result.error) setError("Questions could not be loaded.");
       else setQuestions(result.data);
+      if (evidence.error || saved.error) setError("Evidence links could not be loaded.");
+      setLinks(evidence.data ?? []);
+      setMaterials(saved.data ?? []);
       setLoading(false);
     }
     void load();
@@ -114,6 +125,12 @@ export function ResearchQuestions({ topicId, userId, canContribute, canModerate 
             {question.finding ? "Edit finding" : "Record finding"}
           </button>}
         </div>}
+        <QuestionEvidence topicId={topicId} questionId={question.id} materials={materials} canContribute={canContribute}
+          links={links.filter(link => link.question_id === question.id)}
+          onChange={(artifactId, linked) => setLinks(current => {
+            const remaining = current.filter(link => link.question_id !== question.id || link.artifact_id !== artifactId);
+            return linked ? [...remaining, { question_id: question.id, artifact_id: artifactId }] : remaining;
+          })} />
         {renderEditor(question.id)}
       </li>)}
     </ol>

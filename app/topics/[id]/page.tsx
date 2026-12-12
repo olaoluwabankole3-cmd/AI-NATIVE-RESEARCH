@@ -1038,7 +1038,8 @@ export default function TopicPage() {
             </div>
             {topic.type === "RESEARCH" && currentParticipantId && (
               <aside id="converge-room-evidence-panel" className="converge-room-evidence" role="tabpanel" aria-labelledby="converge-evidence-tab">
-                <ResearchRoom topicId={topic.id} participantId={currentParticipantId} topicTitle={topic.title} topicQuestion={topic.body} />
+                <ResearchRoom topicId={topic.id} participantId={currentParticipantId} topicTitle={topic.title} topicQuestion={topic.body}
+                  canEditConclusion={currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR" || community.created_by === currentUserId} />
               </aside>
             )}
           </div>

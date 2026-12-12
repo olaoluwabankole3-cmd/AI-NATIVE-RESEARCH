@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { ResearchConclusion } from "@/components/research-conclusion";
 import { OutcomeApprovalPanel } from "@/components/outcome-approval-panel";
 import { EvidenceGraphPanel } from "@/components/evidence-graph-panel";
 import { SourceVerificationPanel } from "@/components/source-verification-panel";
@@ -32,11 +33,13 @@ export function ResearchRoom({
   participantId,
   topicTitle,
   topicQuestion,
+  canEditConclusion = false,
 }: {
   topicId: string;
   participantId: string;
   topicTitle: string;
   topicQuestion: string;
+  canEditConclusion?: boolean;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [artifacts, setArtifacts] = useState<ResearchArtifact[]>([]);
@@ -508,6 +511,7 @@ export function ResearchRoom({
           </button>
       </div>
       {message && workspaceStage === "outcome" && <p role="status" className="mt-2 text-sm">{message}</p>}
+      {workspaceStage === "outcome" && <ResearchConclusion key={topicId} topicId={topicId} canEdit={canEditConclusion} materials={artifacts} />}
       {workspaceStage === "outcome" && !loading && !loadError && <OutcomeApprovalPanel key={topicId} topicId={topicId} />}
       {!loading && !loadError && (
         <ResearchLineagePanel
