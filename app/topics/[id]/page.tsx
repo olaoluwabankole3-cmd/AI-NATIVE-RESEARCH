@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import type { Agent } from "@/lib/agents";
+import { ResearchQuestions } from "@/components/research-questions";
 import { ResearchRoom } from "@/components/research-room";
 import { chatDayLabel, chatTime, sameChatDay } from "@/lib/chat-time";
 
@@ -795,6 +796,10 @@ export default function TopicPage() {
               <button type="button" role="tab" id="converge-discussion-tab" aria-controls="topic-discussion" aria-selected={mobileSection === "discussion"} onClick={() => setMobileSection("discussion")} aria-label={`Discussion, ${posts.length} replies`}>Discussion</button>
               <button type="button" role="tab" id="converge-evidence-tab" aria-controls="converge-room-evidence-panel" aria-selected={mobileSection === "evidence"} onClick={() => setMobileSection("evidence")} aria-label="Evidence workspace: materials, peer review and research outcome">Evidence</button>
             </div>
+          )}
+          {topic.type === "RESEARCH" && mobileSection === "discussion" && currentUserId && (
+            <ResearchQuestions key={topic.id} topicId={topic.id} userId={currentUserId} canContribute={isCommunityMember}
+              canModerate={community.created_by === currentUserId || currentCommunityRole === "OWNER" || currentCommunityRole === "MODERATOR"} />
           )}
           <div className={["converge-room-layout", topic.type !== "RESEARCH" || !currentParticipantId ? "converge-room-layout--discussion-only" : ""].join(" ")} data-mobile-tab={mobileSection}>
             <div className="converge-room-discussion">
