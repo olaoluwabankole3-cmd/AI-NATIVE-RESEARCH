@@ -20,13 +20,16 @@ grant insert (topic_id, parent_id, question), update (finding) on public.researc
 
 create policy research_questions_read on public.research_questions
   for select to authenticated using (
-    exists (select 1 from public.topics t where t.id = topic_id and t.type = 'RESEARCH')
+    exists (select 1 from public.topics t where t.id = topic_id and t.type = 'RESEARCH'
+      and public.topic_access_role(t.community_id) in ('OWNER', 'MODERATOR', 'MEMBER')
+      and public.topic_privacy_allows(t.id))
   );
 
 create policy research_questions_create on public.research_questions
   for insert to authenticated with check (
     created_by = (select auth.uid()) and exists (
       select 1 from public.topics t where t.id = topic_id and t.type = 'RESEARCH'
+        and public.topic_privacy_allows(t.id)
         and public.topic_access_role(t.community_id) in ('OWNER', 'MODERATOR', 'MEMBER')
     )
   );
@@ -36,6 +39,7 @@ create policy research_questions_resolve on public.research_questions
   using (
     exists (
       select 1 from public.topics t where t.id = topic_id and t.type = 'RESEARCH'
+        and public.topic_privacy_allows(t.id)
         and (
           public.topic_access_role(t.community_id) in ('OWNER', 'MODERATOR')
           or (created_by = (select auth.uid()) and public.topic_access_role(t.community_id) = 'MEMBER')
@@ -45,6 +49,7 @@ create policy research_questions_resolve on public.research_questions
   with check (
     exists (
       select 1 from public.topics t where t.id = topic_id and t.type = 'RESEARCH'
+        and public.topic_privacy_allows(t.id)
         and (
           public.topic_access_role(t.community_id) in ('OWNER', 'MODERATOR')
           or (created_by = (select auth.uid()) and public.topic_access_role(t.community_id) = 'MEMBER')
