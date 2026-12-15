@@ -1,9 +1,9 @@
 "use client";
 import { RegistrationCheck } from "@/components/registration-check";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { authDestinationFromSearch } from "@/lib/auth/destination";
 import { WordParticles } from "@/components/word-particles";
@@ -13,6 +13,10 @@ function safePostSignInDestination(): string {
 }
 
 export default function SignInPage() {
+  return <Suspense fallback={<main role="status">Loading sign-in…</main>}><SignInForm /></Suspense>;
+}
+
+function SignInForm() {
   const router = useRouter();
   const supabase = createClient();
   const [age, setAge] = useState("");
@@ -20,16 +24,14 @@ export default function SignInPage() {
   const ready = age === "adult" && agree;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const authError = useSearchParams().get("auth_error");
+  const [message, setMessage] = useState(authError === "provider" ? "Google sign-in could not be completed. Please try again."
+    : authError === "configuration" ? "Sign-in is unavailable. Please contact support."
+    : authError === "callback" ? "We could not complete sign-in. Please try again." : "");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  useEffect(() => {
-    const authError = new URLSearchParams(window.location.search).get("auth_error");
-    if (authError === "provider") setMessage("Google sign-in could not be completed. Check that Google is enabled for Converge Auth, then try again.");
-    else if (authError === "configuration") setMessage("Converge authentication is not fully configured. Please contact the platform administrator.");
-    else if (authError === "callback") setMessage("We could not complete sign-in. Please try again.");
-  }, []);
+
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
