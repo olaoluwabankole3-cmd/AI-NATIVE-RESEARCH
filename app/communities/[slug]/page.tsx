@@ -1,6 +1,7 @@
 "use client";
 
 import { CommunityShare } from "@/components/community-share";
+import { TopicAccess } from "@/components/topic-access";
 import Link from "next/link";
 import { TrainingCurriculum } from "@/components/training-curriculum";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -18,7 +19,7 @@ type Community = {
   created_by: string;
   members_can_create_topics: boolean;
 };
-type Topic = { id: string; title: string; body: string; type: "DISCUSSION" | "RESEARCH"; created_at: string; created_by: string };
+type Topic = { id: string; title: string; body: string; type: "DISCUSSION" | "RESEARCH"; created_at: string; created_by: string; channel_kind: string; requires_approval: boolean };
 type TopicFilter = "ALL" | "RESEARCH" | "DISCUSSION";
 type TopicActivity = { topic_id: string; body: string; created_at: string };
 type CommunityRole = "OWNER" | "MODERATOR" | "MEMBER";
@@ -51,6 +52,7 @@ export default function CommunityPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [restricted, setRestricted] = useState(false);
   const [joining, setJoining] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [showRequestForm, setShowRequestForm] = useState(false);
@@ -143,7 +145,7 @@ export default function CommunityPage() {
     setTopics([]);
     if (!banned && (communityData.visibility === "PUBLIC" || member)) {
       const [{ data: topicData, error: topicError }, memberResult] = await Promise.all([
-        supabase.from("topics").select("id, title, body, type, created_at, created_by")
+        supabase.from("topics").select("id, title, body, type, created_at, created_by, channel_kind, requires_approval")
           .eq("community_id", communityData.id).order("created_at", { ascending: false }),
         (communityData.visibility === "PUBLIC" || owner)
           ? supabase.from("community_members").select("user_id", { count: "exact", head: true }).eq("community_id", communityData.id)
@@ -312,9 +314,13 @@ export default function CommunityPage() {
       setCreating(false);
       return;
     }
-    const { data: topic, error } = await supabase.from("topics").insert({
+    const id = crypto.randomUUID();
+    // Restricted topics must be private on the first write. Read them back
+    // separately because the policy looks up the stored topic by id.
+    const { error } = await supabase.from("topics").insert({
+      id, requires_approval: isOwner && community.visibility === "PRIVATE" && restricted,
       community_id: community.id, title: trimmedTitle, body: trimmedBody, type: community.purpose === "TRAINING" ? "DISCUSSION" : type, created_by: user.id,
-    }).select("id, title, body, type, created_at, created_by").single();
+    });
     if (error) {
       setMessage(error.message.includes("row-level security")
         ? "Topic creation is disabled for members of this community."
@@ -323,12 +329,14 @@ export default function CommunityPage() {
       setCreating(false);
       return;
     }
-    setTopics((current) => [topic as Topic, ...current]);
+    const {data:topic} = await supabase.from("topics").select("id, title, body, type, created_at, created_by, channel_kind, requires_approval").eq("id",id).maybeSingle();
+    if (topic) setTopics((current) => [topic as Topic, ...current]);
+    setRestricted(false);
     setTitle("");
     setBody("");
     setType("DISCUSSION");
     setShowForm(false);
-    setMessage("Topic created. Your conversation is now open.");
+    setMessage(!topic ? "Topic saved. Refresh to see it." : topic.requires_approval ? "Topic created. Approval is required." : "Topic created. Your conversation is now open.");
     setMessageTone("success");
     setCreating(false);
     setFilter("ALL");
@@ -424,6 +432,13 @@ export default function CommunityPage() {
           <div className="mt-5 grid gap-4">
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">{type === "RESEARCH" ? "Research theme" : "Topic title"}</span><input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={180} placeholder={type === "RESEARCH" ? "e.g. Access to credit for small businesses" : "Give the discussion a title"} className="w-full rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50" /></label>
             <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">{type === "RESEARCH" ? "Research description" : "Context and opening question"}</span><textarea value={body} onChange={(event) => setBody(event.target.value)} required rows={5} maxLength={12000} placeholder="Share background, what you already know, evidence, and what you want to understand…" className="w-full resize-y rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm leading-6 outline-none focus:border-emerald-200/50" /></label>
+            {isOwner && community.visibility === "PRIVATE" && <label>
+              <span className="mb-2 block text-xs font-semibold">Topic access</span>
+              <select className="w-full rounded-xl border p-3" value={restricted ? "approval" : "members"} onChange={e => setRestricted(e.target.value === "approval")}>
+                <option value="members">All community members</option>
+                <option value="approval">Require approval to read and join calls</option>
+              </select>
+            </label>}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <label className="block"><span className="mb-2 block text-xs font-medium text-white/65">Topic type</span><select value={community.purpose==="TRAINING"?"DISCUSSION":type} disabled={community.purpose==="TRAINING"} onChange={(event) => setType(event.target.value as "DISCUSSION" | "RESEARCH")} className="min-w-44 rounded-lg border border-white/10 bg-[#0b1110] px-3.5 py-3 text-sm outline-none focus:border-emerald-200/50"><option value="DISCUSSION">Discussion</option>{community.purpose!=="TRAINING"&&<option value="RESEARCH">Research</option>}</select></label>
               <button disabled={creating} className="rounded-lg bg-emerald-200 px-4 py-3 text-sm font-semibold text-[#0b1710] disabled:opacity-50">{creating ? "Publishing…" : "Publish topic"}</button>
@@ -443,6 +458,9 @@ export default function CommunityPage() {
             </div>
             {!currentIsMember && community.visibility === "PUBLIC" && <p className="converge-community-join-note">You can read this public space. <button type="button" onClick={() => void handleJoinPublic()}>Join to participate</button> in conversations.</p>}
             {!canCreateTopic && currentIsMember && <p className="converge-community-join-note">The owner currently manages who can start new topics. Members can still participate in existing conversations.</p>}
+            {community.visibility === "PRIVATE" && currentIsMember && <TopicAccess key={community.id}
+              communityId={community.id} owner={isOwner} reviewer={isOwner || memberRole === "MODERATOR" || memberRole === "OWNER"}
+              topics={topics} onChange={(id,required) => setTopics(current => current.map(t => t.id===id ? {...t,requires_approval:required} : t))} />}
             <div className="converge-community-conversations__tools">
               <label className="converge-community-conversations__search">
                 <span className="sr-only">Search discussions and research rooms</span>
