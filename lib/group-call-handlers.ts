@@ -171,6 +171,15 @@ export function groupCallHandlers(scope: "community" | "topic") {
         .select("display_name,username").eq("id", ctx.user.id).maybeSingle();
       const name = profile?.display_name || profile?.username || "Converge member";
       const authToken = await issueCloudflareParticipantToken(meetingId, ctx.user.id, name);
+      if (scope === "topic") {
+        // A failed notification must never prevent joining. The next join can retry.
+        try {
+          const { error } = await ctx.admin.rpc("notify_topic_call", { p_topic: id, p_meeting: meetingId });
+          if (error) console.warn("[topic-call] notification dispatch failed", error.code);
+        } catch {
+          console.warn("[topic-call] notification service unavailable");
+        }
+      }
       return NextResponse.json({ authToken }, { headers });
     } catch (error) {
       return providerError(error);

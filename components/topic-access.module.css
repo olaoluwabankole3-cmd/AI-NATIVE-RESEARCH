@@ -1,0 +1,13 @@
+.access { margin: .8rem 0; padding: 0 0 .4rem; border-block: 1px solid #cdd7ce; color:#1d302a; overflow-wrap:anywhere; font-size:.94rem }
+.access summary {padding:.9rem 0; cursor:pointer; color:#155541; font-weight:650}
+.access summary span {margin-inline-start:.65rem; font-size:.83rem; font-weight:500}
+.access label {display:block; line-height:1.5}
+.access select {display:block; width:100%; min-width:0; margin:.5rem 0; padding:.65rem; font-size:1rem; border-radius:.65rem; border:1px solid #8eaaa0; background:#fffdf8; color:#183f32}
+.line {display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:space-between; padding:.55rem 0;border-top:1px solid #dce2db}
+.line>div:first-child,.line>p {flex:1 1 10rem;min-width:0}
+.access p {line-height:1.45; color:#42574e; padding:.18rem 0}
+.actions {display:flex; gap:.45rem; flex-wrap:wrap}
+.access .line button {min-height:44px; padding:.5rem .8rem; border-radius:1.5rem; background:#17553f; color:white; font-weight:600}
+.access .actions button:first-child,.access .line strong+button {background:#e4ede6;color:#154f39}
+.access button:disabled {opacity:.65}
+.access :focus-visible {outline:2px solid #17553f;outline-offset:2px}

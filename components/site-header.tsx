@@ -135,6 +135,12 @@ export function SiteHeader() {
   const [profileName, setProfileName] = useState("");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [topicAlert, setTopicAlert] = useState<{ recipient: string; title: string; href: string } | null>(null);
+  useEffect(() => {
+    if (!topicAlert) return;
+    const timer = window.setTimeout(() => setTopicAlert(null), 12000);
+    return () => window.clearTimeout(timer);
+  }, [topicAlert]);
   const [authReady, setAuthReady] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -286,7 +292,16 @@ export function SiteHeader() {
         schema: "public",
         table: "notifications",
         filter: `recipient_id=eq.${userId}`,
-      }, () => { void loadUnreadCount(); })
+      }, (event) => {
+        void loadUnreadCount();
+        if (!active || event.eventType !== "INSERT") return;
+        const row = event.new;
+        if (row.notification_type === "topic_call" && row.recipient_id === userId &&
+            typeof row.title === "string" && typeof row.href === "string" &&
+            /^\/topics\/[0-9a-f-]{36}$/.test(row.href)) {
+          setTopicAlert({recipient: row.recipient_id, title: row.title, href: row.href});
+        }
+      })
       .subscribe();
 
     return () => {
@@ -535,6 +550,13 @@ export function SiteHeader() {
         </div>
       )}
 
+      {topicAlert && topicAlert.recipient === userId && createPortal(
+        <div role="status" className="fixed left-1/2 z-[100] flex w-[min(92vw,26rem)] -translate-x-1/2 items-center gap-2 rounded-2xl border border-[#afc8bb] bg-[#fffdf8] p-2 pl-4 text-[#173f31] shadow-lg" style={{top:"calc(env(safe-area-inset-top) + 12px)"}}>
+          <Link className="min-w-0 flex-1 break-words py-1 text-sm font-semibold" href={topicAlert.href} onClick={() => setTopicAlert(null)}>
+            {topicAlert.title}<span className="block text-xs underline">Open topic</span>
+          </Link>
+          <button className="size-11 shrink-0 text-xl" aria-label="Dismiss call notification" onClick={() => setTopicAlert(null)}>×</button>
+        </div>, document.body)}
     </header>
       {signOutError && (
         <div role="alert" className="fixed inset-x-4 top-[90px] z-[95] mx-auto flex max-w-md items-center justify-between gap-4 rounded-xl border border-red-300/30 bg-[#181411] px-4 py-3 text-xs text-red-100 shadow-xl">

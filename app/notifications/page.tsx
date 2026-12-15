@@ -11,7 +11,7 @@ type NotificationRow = {
   id: string;
   recipient_id: string;
   actor_id: string | null;
-  notification_type: "new_message" | "post_comment" | "post_like" | "connection_request" | "connection_accepted" | "topic_reply" | "community_join_request" | "community_join_approved" | "community_join_rejected" | "message_request_accepted";
+  notification_type: "topic_call" | "new_message" | "post_comment" | "post_like" | "connection_request" | "connection_accepted" | "topic_reply" | "community_join_request" | "community_join_approved" | "community_join_rejected" | "message_request_accepted";
   title: string;
   body: string;
   href: string;
@@ -40,6 +40,7 @@ function initials(value: string) {
   return value.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "C";
 }
 function iconFor(type: NotificationRow["notification_type"]) {
+  if (type === "topic_call") return "☎";
   if (type === "new_message" || type === "message_request_accepted") return "↗";
   if (type === "community_join_request" || type === "community_join_approved" || type === "community_join_rejected") return "⌂";
   if (type === "post_comment" || type === "topic_reply") return "↳";
@@ -50,7 +51,7 @@ function iconFor(type: NotificationRow["notification_type"]) {
 
 function categoryFor(type: NotificationRow["notification_type"]): "research" | "community" | "network" | "messages" {
   if (type === "topic_reply" || type === "post_comment" || type === "post_like") return "research";
-  if (type.startsWith("community_")) return "community";
+  if (type === "topic_call" || type.startsWith("community_")) return "community";
   if (type === "new_message" || type === "message_request_accepted") return "messages";
   return "network";
 }
@@ -58,7 +59,7 @@ function labelFor(type: NotificationRow["notification_type"]) {
   const labels: Record<NotificationRow["notification_type"],string> = {
     new_message:"MESSAGE",post_comment:"RESEARCH",post_like:"RESEARCH",
     connection_request:"NETWORK",connection_accepted:"NETWORK",
-    topic_reply:"RESEARCH",community_join_request:"COMMUNITY",
+    topic_call:"TOPIC CALL",topic_reply:"RESEARCH",community_join_request:"COMMUNITY",
     community_join_approved:"COMMUNITY",community_join_rejected:"COMMUNITY",
     message_request_accepted:"MESSAGE"
   };
