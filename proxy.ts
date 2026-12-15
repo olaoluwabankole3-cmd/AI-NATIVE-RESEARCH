@@ -31,7 +31,18 @@ export async function proxy(request: NextRequest) {
   // turn public routes into 500s; protected handlers still verify getUser()
   // independently and will reject missing/expired sessions.
   try {
-    await supabase.auth.getClaims();
+    const { data } = await supabase.auth.getClaims();
+    const path = request.nextUrl.pathname;
+    // Keep shared community links intact across sign-in, sign-up and email confirmation.
+    // Only carry the community path, never caller-supplied redirect parameters.
+    if (!data?.claims?.sub && /^\/communities\/[^/]+\/?$/.test(path)) {
+      const login = new URL("/sign-in", request.url);
+      login.searchParams.set("redirect", path);
+      const redirect = NextResponse.redirect(login);
+      redirect.headers.set("Cache-Control", "private, no-store");
+      response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
+      return redirect;
+    }
   } catch {
     // Fail open only for public page rendering, never for protected operations.
   }

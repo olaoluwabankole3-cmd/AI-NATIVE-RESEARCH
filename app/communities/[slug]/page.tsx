@@ -1,5 +1,6 @@
 "use client";
 
+import { CommunityShare } from "@/components/community-share";
 import Link from "next/link";
 import { TrainingCurriculum } from "@/components/training-curriculum";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -372,6 +373,7 @@ export default function CommunityPage() {
             {!currentIsMember && community.visibility === "PUBLIC" && <button type="button" disabled={joining} onClick={() => void handleJoinPublic()} className="converge-community-action converge-community-action--primary">{joining ? "Joining…" : "Join community"}</button>}
             {privateLocked && !isBanned && joinRequest?.status !== "PENDING" && <button type="button" onClick={() => setShowRequestForm((value) => !value)} className="converge-community-action converge-community-action--primary">{showRequestForm ? "Cancel request" : "Request access"}</button>}
             {canCreateTopic && <button type="button" onClick={() => { setShowForm((value) => !value); setMessage(""); }} aria-expanded={showForm} aria-controls="create-topic-form" className="converge-community-action converge-community-action--primary"><span aria-hidden="true">{showForm ? "×" : "+"}</span>{showForm ? "Cancel" : community.purpose==="TRAINING"?"New class discussion":"New discussion"}</button>}
+            {currentIsMember && !isBanned && <CommunityShare name={community.name} privateCommunity={community.visibility === "PRIVATE"} />}
             {(isOwner || memberRole === "OWNER" || memberRole === "MODERATOR") && <details className="converge-community-manage-menu">
               <summary aria-label="Community management options" className="converge-community-action">Manage <span aria-hidden="true">⋯</span>{pendingRequestCount > 0 && isOwner && <span className="converge-community-manage-menu__count">{pendingRequestCount}</span>}</summary>
               <div className="converge-community-manage-menu__links">
