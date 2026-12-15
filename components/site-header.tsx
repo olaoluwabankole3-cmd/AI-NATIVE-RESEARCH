@@ -1,4 +1,5 @@
 "use client";
+import { positionKey as floatingPositionKey, preferencesAllowed } from "@/components/privacy-controls";
 
 import "./floating-navigation.css";
 import Image from "next/image";
@@ -565,7 +566,7 @@ export function SiteHeader() {
   );
 }
 
-const floatingPositionKey = "converge.mobileNavigationPosition";
+
 
 function FloatingNavigation({ children, focused }: { children: React.ReactNode; focused: boolean }) {
   const [open, setOpen] = useState(false);
@@ -579,7 +580,7 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(floatingPositionKey) ?? "null");
+      const saved = preferencesAllowed() ? JSON.parse(localStorage.getItem(floatingPositionKey) ?? "null") : null;
       if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) setPosition(bound(saved.x, saved.y));
     } catch {
       // Navigation works with the default position when storage is unavailable.
@@ -677,7 +678,7 @@ function FloatingNavigation({ children, focused }: { children: React.ReactNode; 
         suppressClick.current = Boolean(drag.current?.moved);
         if (drag.current?.moved) {
           try {
-            localStorage.setItem(floatingPositionKey, JSON.stringify(bound(event.clientX - drag.current.dx, event.clientY - drag.current.dy)));
+            if (preferencesAllowed()) localStorage.setItem(floatingPositionKey, JSON.stringify(bound(event.clientX - drag.current.dx, event.clientY - drag.current.dy)));
           } catch {
             // Keep the position for the current page when storage is unavailable.
           }

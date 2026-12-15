@@ -30,7 +30,7 @@ const emptyProfile: ProfileForm = {
   organization: "",
   website_url: "",
   interests: "",
-  profile_visibility: "public",
+  profile_visibility: "private",
 };
 
 const fieldClass = "mt-2 w-full rounded-xl border border-white/[0.11] bg-[#0a100d] px-3.5 py-3 text-sm text-[#edf5ee] outline-none transition placeholder:text-white/25 hover:border-white/20 focus:border-emerald-200/55 focus:ring-4 focus:ring-emerald-200/[0.05]";
@@ -84,7 +84,7 @@ export default function ProfilePage() {
           organization: data.organization ?? "",
           website_url: data.website_url ?? "",
           interests: Array.isArray(data.interests) ? data.interests.join(", ") : "",
-          profile_visibility: (data.profile_visibility ?? "public") as Visibility,
+          profile_visibility: (data.profile_visibility ?? "private") as Visibility,
         });
       } else {
         setForm({ ...emptyProfile, display_name: metadataName });
@@ -287,7 +287,7 @@ export default function ProfilePage() {
               </div>
 
               <div className="figma-profile-core grid gap-5 pt-5 sm:grid-cols-2">
-                <label className={labelClass}>Display name <span className="text-emerald-200">*</span><input className={fieldClass} value={form.display_name} onChange={(event) => update("display_name", event.target.value)} maxLength={80} required placeholder="How people should address you" /></label>
+                <label className={labelClass}>Display name (a nickname is fine) <span className="text-emerald-200">*</span><input className={fieldClass} value={form.display_name} onChange={(event) => update("display_name", event.target.value)} maxLength={80} required placeholder="How people should address you" /></label>
                 <label className={labelClass}>Username <span className="text-white/35 font-normal">(optional)</span><div className="mt-2 flex items-center rounded-xl border border-white/[0.11] bg-[#0a100d] focus-within:border-emerald-200/55"><span className="pl-3.5 text-sm text-white/35">@</span><input className="w-full bg-transparent px-2.5 py-3 text-sm outline-none placeholder:text-white/25" value={form.username} onChange={(event) => update("username", event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} maxLength={24} autoCapitalize="none" placeholder="yourhandle" /></div><span className="mt-1.5 block text-[10px] font-normal text-white/35">3–24 letters, numbers or underscores.</span></label>
                 <label className={labelClass}>Headline<input className={fieldClass} value={form.headline} onChange={(event) => update("headline", event.target.value)} maxLength={120} placeholder="e.g. Researcher exploring genomic AI" /></label>
                 <label className={[labelClass, "sm:col-span-2"].join(" ")}>About you<textarea className={[fieldClass, "min-h-[126px] resize-y leading-6"].join(" ")} value={form.bio} onChange={(event) => update("bio", event.target.value)} maxLength={1000} placeholder="What do you work on? What perspectives or experience do you bring to the conversation?" /><span className="mt-1.5 block text-right text-[10px] font-normal text-white/30">{form.bio.length}/1000</span></label>

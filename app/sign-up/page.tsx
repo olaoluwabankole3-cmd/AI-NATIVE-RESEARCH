@@ -1,4 +1,5 @@
 "use client";
+import { RegistrationCheck } from "@/components/registration-check";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
@@ -14,6 +15,9 @@ function safePostSignInDestination(): string {
 export default function SignUpPage() {
   const router = useRouter();
   const supabase = createClient();
+  const [age, setAge] = useState("");
+  const [agree, setAgree] = useState(false);
+  const ready = age === "adult" && agree;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -25,6 +29,7 @@ export default function SignUpPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!ready) return;
     setMessage("");
     setSuccess(false);
 
@@ -45,7 +50,7 @@ export default function SignUpPage() {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo },
+        options: { emailRedirectTo, data: { terms_version: "2026-12-15", age_band: "adult" } },
       });
 
       if (error) {
@@ -67,6 +72,7 @@ export default function SignUpPage() {
   }
 
   async function continueWithGoogle() {
+    if (!ready) return;
     setLoading(true);
     setMessage("");
     setSuccess(false);
@@ -90,7 +96,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#0b1110] text-[#f4f8f5]">
+    <main className="account-access relative isolate min-h-screen overflow-hidden bg-[#0b1110] text-[#f4f8f5]">
       <WordParticles />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] bg-[radial-gradient(ellipse_at_80%_20%,rgba(43,112,75,0.22),transparent_42%),linear-gradient(115deg,rgba(7,14,11,0.3),rgba(7,14,11,0.74))]" />
 
@@ -144,7 +150,9 @@ export default function SignUpPage() {
                 <p className="mt-3 text-[13px] leading-6 text-white/50">A place for your questions, conversations, and discoveries.</p>
               </div>
 
+              <RegistrationCheck age={age} agree={agree} onAgree={setAgree} onAge={value => { setAge(value); setAgree(false); }} />
               <form onSubmit={handleSubmit} className="space-y-4">
+                <fieldset disabled={!ready || loading} className="space-y-4">
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>
                   <input
@@ -202,12 +210,13 @@ export default function SignUpPage() {
                   {loading ? "Creating your account…" : "Create your Converge account"}
                   {!loading && <span aria-hidden="true" className="text-[17px] transition group-hover:translate-x-1">↗</span>}
                 </button>
+                </fieldset>
               </form>
 
               <button
                 type="button"
                 onClick={() => void continueWithGoogle()}
-                disabled={loading}
+                disabled={loading || !ready}
                 className="mt-4 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-white/[0.14] bg-white/[0.04] px-5 text-[13px] font-bold text-white/85 transition hover:border-white/25 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <svg viewBox="0 0 48 48" aria-hidden="true" className="size-[18px]">

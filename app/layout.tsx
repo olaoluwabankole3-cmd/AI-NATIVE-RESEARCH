@@ -11,6 +11,8 @@ import "./community-workspace.css";
 import "./community-desktop-repair.css";
 import "./research-evidence-workspace.css";
 import "./workspace-paper.css";
+import "./rights.css";
+import { PrivacyControls } from "@/components/privacy-controls";
 import { IncomingVoiceCall } from "@/components/incoming-voice-call";
 import { voiceCallsEnabled } from "@/lib/voice-calls-config";
 
@@ -30,6 +32,7 @@ export default function RootLayout({
             UI-only preview. No live database is connected; sign-in, messaging, research and AI actions are disabled here.
           </div>
         )}
+        <PrivacyControls />
         {children}
         {voiceCallsEnabled && <IncomingVoiceCall />}</body>
     </html>

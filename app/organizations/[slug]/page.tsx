@@ -219,7 +219,7 @@ export default function OrganizationDetailPage() {
         <Link href="/organizations" className="inline-flex items-center gap-2 text-xs font-semibold text-white/40 transition hover:text-emerald-100 converge-back-arrow" aria-label="Back to All organisations"><span aria-hidden="true" className="converge-back-arrow__icon">←</span></Link>
         <section className="mt-4 overflow-hidden rounded-3xl border border-white/[0.1] bg-[#101815]">
           <div className="relative h-32 overflow-hidden bg-[radial-gradient(ellipse_at_18%_0%,rgba(164,237,193,0.23),transparent_57%),radial-gradient(ellipse_at_90%_65%,rgba(246,198,157,0.1),transparent_42%),linear-gradient(110deg,#192b20,#101815)] sm:h-48">
-            {organization.cover_url && <img src={organization.cover_url} alt="" className="absolute inset-0 size-full object-cover" />}
+            {organization.cover_url && <img src={organization.cover_url} alt={organization.name + " cover image"} className="absolute inset-0 size-full object-cover" />}
             <div className="absolute inset-0 bg-gradient-to-t from-[#101815] via-[#101815]/15 to-transparent" />
             <p className="absolute left-5 top-5 text-[9px] font-bold uppercase tracking-[0.2em] text-white/60 sm:left-8 sm:top-7">Converge / Organisation</p>
             {canManage && <label className="absolute right-4 top-4 cursor-pointer rounded-full border border-white/20 bg-black/30 px-3 py-2 text-[10px] font-semibold text-white backdrop-blur hover:bg-black/50">{uploading === "cover" ? "Uploading…" : "Change cover"}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={!!uploading} onChange={(event) => void handleAssetUpload(event, "cover")} className="sr-only" /></label>}

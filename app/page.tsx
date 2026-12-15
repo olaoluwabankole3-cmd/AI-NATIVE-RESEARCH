@@ -53,11 +53,11 @@ export default function Home() {
             </svg>
 
             <div className="collab-card collab-card--question">
-              <div className="card-topline"><span className="tiny-status" /> THE QUESTION ROOM <span className="card-menu">•••</span></div>
-              <div className="question-label">TODAY’S BIG QUESTION</div>
+              <div className="card-topline"><span className="tiny-status" /> EXAMPLE ROOM <span className="card-menu">•••</span></div>
+              <div className="question-label">SAMPLE QUESTION</div>
               <h2>How might people and AI shape the future together?</h2>
               <div className="question-tags"><span>AI + Future</span><span>Ideas welcome</span></div>
-              <div className="question-footer"><div className="mini-people"><span>J</span><span>✳</span><span>R</span><span>+4</span></div><span>6 minds in the room</span></div>
+              <div className="question-footer"><div className="mini-people"><span>J</span><span>✳</span><span>R</span><span>+4</span></div><span>Example discussion</span></div>
             </div>
 
             <div className="collab-node collab-node--human float-one">
@@ -67,7 +67,7 @@ export default function Home() {
             </div>
             <div className="collab-node collab-node--ai float-two">
               <div className="node-icon node-icon--ai"><OrbitMark label="AI specialist" kind="ai" /></div>
-              <div><strong>Research Analyst</strong><span>AI specialist</span><small>Found 3 useful studies ↗</small></div>
+              <div><strong>Research Analyst</strong><span>AI specialist</span><small>Reviewing sources</small></div>
               <span className="node-presence" />
             </div>
             <div className="collab-node collab-node--review float-three">
@@ -157,7 +157,7 @@ export default function Home() {
             </div>
           </div>
           <div className="marketing-diagram">
-            <div className="marketing-diagram__top"><span>THE CONVERGE ECOSYSTEM</span><span className="marketing-diagram__status">Connected</span></div>
+            <div className="marketing-diagram__top"><span>THE CONVERGE ECOSYSTEM</span><span className="marketing-diagram__status">Illustration</span></div>
             <div style={{ display: "flex", justifyContent: "center", marginTop: 26 }}>
               <div className="marketing-diagram__node"><strong>Converge</strong><small>Shared identity and platform foundation</small></div>
             </div>

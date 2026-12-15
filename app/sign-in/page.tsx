@@ -1,4 +1,5 @@
 "use client";
+import { RegistrationCheck } from "@/components/registration-check";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
@@ -14,6 +15,9 @@ function safePostSignInDestination(): string {
 export default function SignInPage() {
   const router = useRouter();
   const supabase = createClient();
+  const [age, setAge] = useState("");
+  const [agree, setAgree] = useState(false);
+  const ready = age === "adult" && agree;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -52,6 +56,7 @@ export default function SignInPage() {
   }
 
   async function continueWithGoogle() {
+    if (!ready) return;
     setLoading(true);
     setMessage("");
     const destination = safePostSignInDestination();
@@ -74,7 +79,7 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#0b1110] text-[#f4f8f5]">
+    <main className="account-access relative isolate min-h-screen overflow-hidden bg-[#0b1110] text-[#f4f8f5]">
       <WordParticles />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] bg-[radial-gradient(ellipse_at_18%_18%,rgba(43,112,75,0.22),transparent_42%),linear-gradient(115deg,rgba(7,14,11,0.18),rgba(7,14,11,0.72))]" />
 
@@ -169,11 +174,13 @@ export default function SignInPage() {
                   {!loading && <span aria-hidden="true" className="text-[17px] transition group-hover:translate-x-1">↗</span>}
                 </button>
               </form>
+              <p className="mt-5 text-sm">Google may create a new account. Confirm before continuing with Google.</p>
+              <RegistrationCheck age={age} agree={agree} onAgree={setAgree} onAge={value => { setAge(value); setAgree(false); }} />
 
               <button
                 type="button"
                 onClick={() => void continueWithGoogle()}
-                disabled={loading}
+                disabled={loading || !ready}
                 className="mt-4 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-white/[0.14] bg-white/[0.04] px-5 text-[13px] font-bold text-white/85 transition hover:border-white/25 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <svg viewBox="0 0 48 48" aria-hidden="true" className="size-[18px]">

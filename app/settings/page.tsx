@@ -8,6 +8,8 @@ import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/client";
 
 const currentSettings = [
+  { title: "Privacy and data requests", description: "Request your data, a correction, deletion or guardian review.", href: "/privacy/requests", action: "Data requests" },
+  { title: "Cookies and storage", description: "Change how this device remembers your menu position.", href: "/cookies", action: "Cookie settings" },
   { title: "Profile and identity", description: "Edit your name, username, profile picture, bio, and visibility.", href: "/profile", action: "Manage profile" },
   { title: "Notifications", description: "Review activity notifications and use the notification controls that are currently available.", href: "/notifications", action: "Open notifications" },
   { title: "Community settings", description: "Manage access, participation, and agents inside communities you own.", href: "/communities", action: "Open research spaces" },

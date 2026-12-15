@@ -1,0 +1,31 @@
+/* Account controls and public policy pages */
+.policy-page,.privacy-banner,.policy-links,.registration-check {
+  color:#192f28!important;background:#faf9f4!important;line-height:1.6;
+  font-family:system-ui,sans-serif;font-size:1rem;overflow-wrap:anywhere;
+}
+.policy-page {max-width:48rem;margin:auto;padding:clamp(1.25rem,5vw,4rem);min-height:100dvh;}
+.policy-page h1,.policy-page h2 {font:500 2.5rem/1.18 Georgia,serif;letter-spacing:-.03em;color:#143e32;margin:1.6rem 0 .6rem}
+.policy-page h2 {font-size:1.52rem}
+.policy-page p {margin:.8rem 0;color:#283e36}
+.policy-links {display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;padding:1rem;margin-block:1.3rem}
+:is(.policy-page,.privacy-banner,.policy-links,.registration-check) a {color:#105642!important;text-decoration:underline!important;text-underline-offset:.2em}
+.privacy-banner {padding:1rem max(1rem,calc((100% - 55rem)/2));border-bottom:1px solid #8d9d94;}
+.privacy-banner div {display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.6rem}
+:is(.privacy-banner,.policy-page) button,.policy-page select {padding:.65rem 1rem;border:1px solid #205743;border-radius:.6rem;background:#fff;color:#123e32;font-weight:600;min-height:44px;cursor:pointer}
+.policy-page select {display:block;width:100%;margin:.5rem 0 1rem}
+.registration-check {padding:1rem;margin:1rem 0;border-radius:.75rem;font-size:.94rem}
+.registration-check label {display:flex;gap:.6rem;align-items:start;margin:.55rem 0;cursor:pointer}
+.registration-check input {height:1.25rem;width:1.25rem;flex:none;margin-top:.15rem;accent-color:#195642}
+.skip-converge {position:fixed;left:.75rem;top:-10rem;z-index:2147483646;background:white;color:#123e32;padding:1rem}
+.skip-converge:focus {top:1rem}
+html body :is(a,button,select,input,textarea,summary,[tabindex]):focus-visible {outline:3px solid #116345!important;outline-offset:3px!important;box-shadow:0 0 0 3px white,0 0 0 7px white!important}
+html body :is(.marketing-footer,.marketing-site) :is(p,small,.marketing-footer__label,.marketing-footer__bottom) {opacity:1}
+html body .marketing-footer :is(p,small,.marketing-footer__label,.marketing-footer__bottom){color:#d8e9e0}
+html body .account-access :is([class*="text-white/"],label span){color:#dce8e0}
+html body .account-access .registration-check span {color:#192f28}
+html body .account-access input::placeholder {color:#c1cfc7;opacity:1}
+@media(prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.marketing-footer .policy-links {background:transparent!important;color:white!important;padding:0;max-width:1260px;margin:1rem auto}
+.marketing-footer .policy-links a {color:#d8e9e0!important}
+.account-access .registration-check input {padding:0!important;appearance:auto!important}
+.account-access .registration-check legend {color:#192f28}

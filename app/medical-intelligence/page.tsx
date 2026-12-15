@@ -6,7 +6,7 @@ export default function MedicalIntelligencePage() {
     <MarketingPageShell
       kicker="Converge Medical Intelligence"
       title={<>Hospital operations, connected around the <em>patient journey.</em></>}
-      description="Converge Medical Intelligence is our healthcare-focused workspace for coordinating patient requests and the operational work that follows—while keeping hospital access and permissions under control."
+      description="Converge Medical Intelligence is a proposed healthcare workspace for coordinating patient requests and the operational work that follows—while keeping hospital access and permissions under control."
     >
       <section className="marketing-band marketing-band--soft">
         <div className="marketing-band__inner">
@@ -29,7 +29,7 @@ export default function MedicalIntelligencePage() {
             <p>Our direction is to use AI to help authorised staff identify operational bottlenecks, prepare next steps and coordinate routine follow-through. AI output is advisory; staff remain responsible for reviewing suggestions and initiating permitted actions.</p>
             <ul className="marketing-check-list">
               <li><span>✓</span><span>Hospital membership and staff roles determine access to operational workspaces.</span></li>
-              <li><span>✓</span><span>Patient and hospital data remains subject to separate permissions.</span></li>
+              <li><span>✓</span><span>Do not enter identifiable patient information during development.</span></li>
               <li><span>✓</span><span>Clinical diagnosis and autonomous treatment are outside the current scope.</span></li>
             </ul>
           </div>

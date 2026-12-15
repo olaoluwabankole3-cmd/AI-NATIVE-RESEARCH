@@ -1,3 +1,4 @@
+import { PolicyLinks } from "./policy-links";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MarketingHeader } from "@/components/marketing-header";
@@ -19,6 +20,7 @@ export function MarketingFooter() {
           <div><span className="marketing-footer__label">Get started</span><Link href="/contact">Contact</Link><Link href="/sign-up">Create an account</Link><Link href="/sign-in">Sign in</Link></div>
         </div>
       </div>
+      <PolicyLinks />
       <div className="marketing-footer__bottom">
         <span>© {new Date().getFullYear()} Converge</span>
         <span>Thoughtful collaboration. Clearer outcomes.</span>
