@@ -29,6 +29,14 @@ export function learningSignals(modules:readonly LearningModule[],assessments:re
  });
 }
 export type FeedbackDraft={observations:Array<{excerpt:string;comment:string}>;feedback:string;limitations:string};
+/** Feedback is advisory. Ask the learner to check a calculation instead of supplying a new result. */
+export function feedbackUsesGivenNumbers(draft:FeedbackDraft, input:{title:string;instructions:string;rubric:string;body:string}){
+ const numbers=(value:string)=>value.match(/[-−]?\d+(?:[.,]\d+)*%?/gu)??[];
+ const given=new Set(numbers([input.title,input.instructions,input.rubric,input.body].join("\n")));
+ const advice=[draft.feedback,draft.limitations,...draft.observations.map(o=>o.comment)].join("\n");
+ if(/\b(?:your (?:grade|score) is|i would (?:give|award)|suggested (?:grade|score)|grade\s*:|score\s*:)/i.test(advice))return false;
+ return numbers(advice).every(number=>given.has(number));
+}
 export function parseFeedbackDraft(raw:unknown,submission:string):FeedbackDraft|null{
  if(typeof raw!=="string"||raw.length>12000)return null;
  let p;try{p=JSON.parse(raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,""));}catch{return null;}

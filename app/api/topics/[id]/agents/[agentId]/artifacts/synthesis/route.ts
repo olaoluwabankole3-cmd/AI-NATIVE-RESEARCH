@@ -89,7 +89,7 @@ export async function POST(_request: Request, { params }: Params) {
     const author = participant?.participant_type === "AGENT"
       ? registryAgentMap.get(participant.agent_id || "")?.name || "AI agent"
       : profileMap.get(participant?.user_id || "") || "Human";
-    return { author, body: post.body };
+    return { author, body: post.body, isAgent:participant?.participant_type==="AGENT" };
   });
 
   const { data: artifactRows, error: artifactsError } = await admin.from("research_artifacts")
@@ -103,6 +103,10 @@ export async function POST(_request: Request, { params }: Params) {
   }
 
   const contextArtifacts = (artifactRows ?? []) as AgentArtifactContext[];
+  const {data:questions,error:questionError}=await admin.from("research_questions")
+    .select("id,parent_id,question,finding").eq("topic_id",topicId)
+    .order("created_at",{ascending:true}).limit(40);
+  if(questionError) return NextResponse.json({error:"Could not load the research questions for this synthesis."},{status:503});
   const startedAt = new Date().toISOString();
 
   async function recordExecution(values: {
@@ -137,8 +141,8 @@ export async function POST(_request: Request, { params }: Params) {
   try {
     result = await runAgent(
       agent,
-      topic,
-      contextPosts.length ? contextPosts : [{ author: "Human", body: "No replies yet; synthesize the research question from the opening topic." }],
+      { ...topic, synthesis:true, questions:questions??[] },
+      contextPosts,
       contextArtifacts,
     );
   } catch (error) {
@@ -160,6 +164,7 @@ export async function POST(_request: Request, { params }: Params) {
       provider: result.provider,
       model: result.model,
       generated_from: "topic_posts_and_research_artifacts",
+      context_question_ids:(questions??[]).map(q=>q.id),
       context_artifact_ids: result.contextArtifactIds,
       context_post_count: contextPosts.length,
     },

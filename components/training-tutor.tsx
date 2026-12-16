@@ -11,6 +11,7 @@ export function TrainingTutor({communityId,modules}:{communityId:string;modules:
  const [mode,setMode]=useState<TutorMode>("EXPLAIN"),[moduleId,setModuleId]=useState(""),[question,setQuestion]=useState(""),[consent,setConsent]=useState(false);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [answer,setAnswer]=useState<{result:TutorResult;context:Context;question:string;mode:TutorMode}|null>(null);
+ const [followUp,setFollowUp]=useState(false);
  const endpoint="/api/communities/"+encodeURIComponent(communityId)+"/tutor";
  const available=modules.filter(m=>m.covered||allowPreview||(canEdit&&mode==="TEACHING_ASSISTANT"));
  const selected=available.find(m=>m.id===moduleId)??available[0];
@@ -35,11 +36,14 @@ export function TrainingTutor({communityId,modules}:{communityId:string;modules:
  }
  async function ask(e:FormEvent){
    e.preventDefault();if(busy||loading||!enabled||!selected||!consent)return;
-   const submittedQuestion=question.trim();setBusy(true);setMessage("");setAnswer(null);
+   const submittedQuestion=question.trim();setBusy(true);setMessage("");
+   const previous=followUp&&answer?.context.id===selected.id&&answer.mode===mode
+     ? {moduleId:selected.id,updatedAt:answer.context.updatedAt,mode,question:answer.question,answer:answer.result.answer}:undefined;
    try{
-     const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ask",moduleId:selected.id,mode,question:submittedQuestion,providerConsent:consent})}),p=await r.json();
+     const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"ask",moduleId:selected.id,mode,question:submittedQuestion,providerConsent:consent,previous})}),p=await r.json();
      if(!r.ok||!p.result||!p.context)throw Error(p.error||"Tutor did not return a lesson.");
      setAnswer({result:p.result,context:p.context,question:submittedQuestion,mode});
+     setQuestion("");setFollowUp(false);setConsent(false);
    }catch(e){setMessage(e instanceof Error?e.message:"Tutor unavailable.");}finally{setBusy(false);}
  }
  return <section id="training-ai-tutor" aria-labelledby="training-ai-title" className="class-section">
@@ -65,6 +69,7 @@ export function TrainingTutor({communityId,modules}:{communityId:string;modules:
          <label className="block text-xs">Syllabus module<select className={input} required value={selected?.id??""} onChange={e=>{setModuleId(e.target.value);setAnswer(null);}}>{!available.length&&<option value="">No available modules</option>}{available.map(m=><option key={m.id} value={m.id}>{m.position}. {m.title} · {m.covered?"Covered":"Upcoming preview"}</option>)}</select></label>
        </div>
        {!available.length&&<p className="text-xs text-amber-100">No eligible module yet. Ask your lecturer to publish and mark a module covered.</p>}
+       {answer&&answer.context.id===selected?.id&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={followUp} onChange={e=>{setFollowUp(e.target.checked);setConsent(false);}}/>Include my last question and the tutor’s answer in this follow-up</label>}
        <label className="block text-xs">What would you like help with?<textarea className={input} rows={3} required minLength={2} maxLength={2000} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Explain this concept using a simple example…"/></label>
        <label className="flex items-start gap-2 text-xs leading-5 text-white/65"><input type="checkbox" className="mt-1 accent-emerald-200" required checked={consent} onChange={e=>setConsent(e.target.checked)}/>Send my question and selected module to the configured AI provider. Avoid entering private personal information. Converge does not save this conversation.</label>
        <button type="submit" className="min-h-11 rounded-xl bg-emerald-200 px-4 text-xs font-semibold text-[#0b1710] disabled:opacity-40" disabled={!selected||!consent||question.trim().length<2}>{busy?"Preparing lesson…":"Ask AI tutor"}</button>

@@ -8,4 +8,5 @@ const hooks=registerHooks({
   }
 });
 export const runtime=await import("../lib/agent-runtime.ts");
+export const routing=await import("../lib/agent-routing.ts");
 hooks.deregister();

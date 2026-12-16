@@ -63,27 +63,40 @@ export function selectAgentsForResponse(
   attachedAgentIds: string[],
   limit = 2,
   registryAgents: Agent[] = agents,
+  previousAgentId?: string,
 ): Agent[] {
-  const topicInput = words(topic.title + " " + topic.body);
-  const messageInput = words(latestMessage);
-  const fullInput = new Set([...topicInput, ...messageInput]);
+  if (limit < 1) return [];
+  const available = registryAgents.filter(a =>
+    a.status === "AVAILABLE" && a.isActive !== false && attachedAgentIds.includes(a.id));
+  const message = latestMessage.trim().toLowerCase();
+  if (/\b(?:no ai (?:replies|responses)|humans only|(?:do not|don['’]t) (?:reply|respond)|no reply needed)\b/.test(message)) return [];
+  const tags = Array.from(message.matchAll(/(?:^|[\s,(])@([\p{L}\p{N}_-]+)/gu), m=>m[1]);
+  const directed = tags.flatMap(tag=>available.filter(a=>a.handle.toLowerCase().replace(/^@/,"")===tag));
+  if (tags.length) return [...new Map(directed.map(a=>[a.id,a])).values()].slice(0,limit);
+  const named = available.find(a=>message.startsWith(a.name.toLowerCase()) &&
+    /^[,:!?]/.test(message.slice(a.name.length)));
+  if (named) return [named];
 
-  const ranked = registryAgents
-    .filter((agent) => agent.status === "AVAILABLE" && agent.isActive !== false && attachedAgentIds.includes(agent.id))
-    .map((agent) => {
-      const roleWords = words(agent.role);
-      const capabilityWords = words(agent.capabilities.join(" "));
-      const specialtyWords = words(agent.specialties.join(" "));
-      const explicitTerms = specialistTerms[agent.id] || [];
-      const messageRelevance = tokenScore(messageInput, explicitTerms) * 4;
-      const topicRelevance = tokenScore(topicInput, explicitTerms);
-      const descriptorRelevance = tokenScore(fullInput, [...roleWords, ...capabilityWords]) * 2 + tokenScore(fullInput, [...specialtyWords]) * 2;
-      return { agent, relevance: messageRelevance + topicRelevance + descriptorRelevance };
-    })
-    .sort((a, b) => b.relevance - a.relevance || a.agent.name.localeCompare(b.agent.name));
+  // An ordinary exchange between members does not need an automatic answer.
+  const plain = message.replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  if (!plain || /^(?:hi|hey|hello|good (?:morning|afternoon|evening)|thanks?(?: you)?|thank you|ok(?:ay)?|noted|agreed|got it|well done|great|nice|yes|no|alright|cool|makes sense)(?: everyone| all| team| so much| a lot)?$/.test(plain)) return [];
+  const followUp = /^(?:why|how so|what about|and if|and what|go on|go ahead|continue|tell me more|explain (?:it|that)|give (?:me )?an example|can you elaborate|what do you mean)\b/.test(plain);
+  const request = /[?？]/.test(message) || followUp ||
+    /^(?:(?:please|kindly|ai|someone|can you|could you|would you|help me)\s+)*(?:who|what|when|where|why|how|which|is|are|does|do|should|can|could|would|will|did|has|have|explain|summari[sz]e|review|analyse|analyze|compare|critique|calculate|check|verify|find|show|give|help|identify|suggest|evaluate|assess|challenge|interpret|describe|define|list|recommend|estimate|discuss|draft|clarify|outline|provide|tell|expand|break down)\b/.test(plain);
+  if (!request) return [];
 
-  const relevant = ranked.filter((entry) => entry.relevance > 0).slice(0, Math.max(1, limit));
-  if (relevant.length > 0) return relevant.map(({ agent }) => agent);
-  const fallback = ranked.find(({ agent }) => agent.id === "research-analyst") || ranked[0];
-  return fallback ? [fallback.agent] : [];
+  const topicInput=words(topic.title+" "+topic.body);
+  const input=words(message);
+  const ranked=available.map(agent=>{
+    const terms=specialistTerms[agent.id]??[];
+    const profile=words([agent.role,...agent.capabilities,...agent.specialties].join(" "));
+    const score=(tokens:Set<string>)=>tokenScore(tokens,terms)*4+tokenScore(tokens,[...profile]);
+    return {agent, direct:score(input), context:score(topicInput)};
+  }).sort((a,b)=>b.direct-a.direct || b.context-a.context ||
+    Number(b.agent.id===previousAgentId)-Number(a.agent.id===previousAgentId) ||
+    Number(b.agent.id==="research-analyst")-Number(a.agent.id==="research-analyst") ||
+    a.agent.name.localeCompare(b.agent.name));
+  const last=available.find(a=>a.id===previousAgentId);
+  if(last && followUp && !ranked[0]?.direct) return [last];
+  return ranked.slice(0,1).map(entry=>entry.agent);
 }

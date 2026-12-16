@@ -130,7 +130,7 @@ export async function POST(_request: Request, { params }: Params) {
     const author = participant?.participant_type === "AGENT"
       ? registryAgentMap.get(participant.agent_id || "")?.name || "AI agent"
       : profileMap.get(participant?.user_id || "") || "Human";
-    return { author, body: post.body };
+    return { author, body: post.body, isAgent:participant?.participant_type==="AGENT" };
   });
 
   const { data: artifactRows, error: artifactsError } = await admin

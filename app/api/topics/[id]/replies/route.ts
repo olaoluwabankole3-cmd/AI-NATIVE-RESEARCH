@@ -99,17 +99,24 @@ export async function POST(request: Request, { params }: Params) {
   const attachedAgentIds = (allParticipants ?? [])
     .filter((p) => p.participant_type === "AGENT" && p.agent_id)
     .map((p) => p.agent_id as string);
-  const selectedAgents = selectAgentsForResponse(topic, body, attachedAgentIds, 2, registryAgents);
 
   const { data: recentPosts, error: recentPostsError } = await admin
     .from("posts")
     .select("id, participant_id, body, created_at")
     .eq("topic_id", topicId)
+    .lte("created_at", humanPost.created_at)
     .order("created_at", { ascending: false })
     .limit(40);
 
   if (recentPostsError) warnings.push("The specialists could not load the full recent conversation.");
   const chronologicalPosts = [...(recentPosts ?? [])].reverse();
+  const preceding = chronologicalPosts.filter(p=>p.id!==humanPost.id).at(-1);
+  const previous = (allParticipants ?? []).find(p=>p.id===preceding?.participant_id);
+  const selectedAgents = selectAgentsForResponse(topic, humanPost.body, attachedAgentIds, 2, registryAgents,
+    previous?.participant_type==="AGENT" ? previous.agent_id ?? undefined : undefined);
+  if (!selectedAgents.length) {
+    return NextResponse.json({humanPost,agentPosts:[],selectedAgentIds:[],failures:[],warnings});
+  }
   const participantIds = Array.from(new Set(chronologicalPosts.map((post) => post.participant_id)));
   const { data: participants, error: participantsError } = participantIds.length
     ? await admin.from("topic_participants").select("id, participant_type, user_id, agent_id").in("id", participantIds)
@@ -127,12 +134,12 @@ export async function POST(request: Request, { params }: Params) {
   const profileMap = new Map((profiles ?? []).map((p) => [p.id, p.display_name || p.username || "Human"]));
   const participantMap = new Map((participants ?? []).map((p) => [p.id, p]));
   const contextPostIds = new Set(chronologicalPosts.map((post) => post.id));
-  const contextPosts: Array<{ author: string; body: string }> = chronologicalPosts.map((post) => {
+  const contextPosts: Array<{ author: string; body: string; isAgent?:boolean }> = chronologicalPosts.map((post) => {
     const participant = participantMap.get(post.participant_id);
     const author = participant?.participant_type === "AGENT"
       ? registryAgentMap.get(participant.agent_id || "")?.name || "AI agent"
       : profileMap.get(participant?.user_id || "") || "Human";
-    return { author, body: post.body };
+    return { author, body: post.body, isAgent:participant?.participant_type==="AGENT" };
   });
 
   if (recentPostsError && contextPosts.length === 0) {
@@ -155,7 +162,7 @@ export async function POST(request: Request, { params }: Params) {
 
   function appendContextPost(agent: Agent, post: { id: string; body: string }) {
     if (contextPostIds.has(post.id)) return;
-    contextPosts.push({ author: agent.name, body: post.body });
+    contextPosts.push({ author: agent.name, body: post.body, isAgent:true });
     contextPostIds.add(post.id);
   }
 
@@ -213,7 +220,7 @@ export async function POST(request: Request, { params }: Params) {
         continue;
       }
 
-      const result = await runAgent(agent, { ...topic, latestMessage: body }, contextPosts, contextArtifacts);
+      const result = await runAgent(agent, { ...topic, latestMessage: humanPost.body }, contextPosts, contextArtifacts);
       const { data: agentPost, error: agentPostError } = await admin
         .from("posts")
         .insert({ topic_id: topicId, participant_id: participant.id, body: result.content, triggering_post_id: humanPost.id })

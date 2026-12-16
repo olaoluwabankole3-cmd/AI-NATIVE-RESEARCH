@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createCommunityAdminClient,getCommunityAccess } from "@/lib/community-access";
 import { runTrainingTutor } from "@/lib/agent-runtime";
-import { tutorModes,type TutorMode,type TrainingModule } from "@/lib/training-tutor";
+import { previousTurn,tutorModes,type TutorMode,type TrainingModule } from "@/lib/training-tutor";
 
 export const dynamic="force-dynamic";
 export const maxDuration=60;
@@ -53,11 +53,13 @@ export async function POST(request:Request,{params}:Params){
   if(!lesson.data)return reply({error:"Module not found in this classroom."},404);
   const module=lesson.data as TrainingModule;
   if(!module.covered&&!settings.data.allow_preview&&p.mode!=="TEACHING_ASSISTANT")return reply({error:"This module has not been covered. Ask your lecturer to enable previews."},409);
+  const prior=previousTurn(p.previous,module,p.mode);
+  if(p.previous&&!prior)return reply({error:"This follow-up no longer matches the lesson. Refresh and ask a new question."},409);
   const quota=await ctx.admin!.rpc("reserve_training_tutor_request",{p_user_id:ctx.user!.id,p_community_id:id});
   if(quota.error)return reply({error:"Tutor usage control unavailable."},503);
   if(quota.data!==true)return reply({error:"Wait at least 15 seconds between questions. If you’ve used all 10 requests this hour, try again later."},429);
   try{
-    const result=await runTrainingTutor(module,p.mode as TutorMode,p.question.trim(),settings.data.guidance??"");
+    const result=await runTrainingTutor(module,p.mode as TutorMode,p.question.trim(),settings.data.guidance??"",prior);
     const access=await getCommunityAccess(ctx.admin!,id,ctx.user!.id);
     if(access.error||!access.canParticipate||access.community?.purpose!=="TRAINING")return reply({error:"Classroom access changed."},403);
     const current=await ctx.admin!.from("training_tutor_settings").select("enabled,allow_preview").eq("community_id",id).maybeSingle();
