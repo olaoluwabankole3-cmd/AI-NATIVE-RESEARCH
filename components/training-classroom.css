@@ -1,0 +1,56 @@
+@layer workspace-paper {
+  .converge-community-chat .class-links {
+    display: flex;
+    gap: clamp(12px,3vw,36px);
+    margin: 16px 0 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .class-links button {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    min-height:54px; padding: 8px 0; font-size:14px; font-weight:600;
+    color:var(--muted) !important; cursor:pointer;
+    border-bottom:3px solid transparent !important;
+  }
+  .class-links button[aria-current], .class-links button:hover {
+    color:var(--forest) !important; border-color:var(--forest) !important;
+  }
+  .class-links small { display:none }
+  .class-pane { max-width: 850px; overflow-wrap:anywhere; padding: 22px 0 90px; color:var(--ink) !important; color-scheme:light }
+  .class-pane[hidden] { display:none !important }
+  .class-pane :is(section,fieldset,form,select,input,textarea,button) { min-width:0; max-width:100% }
+  .class-pane h2 { font:normal clamp(25px,3vw,34px)/1.2 Georgia,serif !important; color:var(--ink) !important }
+  .class-pane :is(p,label,summary,span,button)[class*="text-xs"] {font-size:14px !important; line-height:1.5}
+  .class-pane :is(p,span)[class*="text-white"] {color:var(--muted) !important}
+  .class-pane :is(label,summary,h3,legend) {color:var(--ink) !important}
+  .class-pane :is(select,textarea,input:not([type=checkbox],[type=radio])) {font-size:16px !important; background:var(--sheet) !important; color:var(--ink) !important}
+  .class-pane :is(article,details) {border:0 !important; border-top:1px solid var(--rule) !important; border-radius:0 !important; padding:12px 0; background:transparent !important}
+  .class-pane summary {padding:10px 0; font-size:16px; line-height:1.6; cursor:pointer}
+  .class-pane summary::marker {color:var(--forest)}
+  .class-pane summary span:first-child {color:var(--forest) !important}
+  .class-pane button {color:var(--forest) !important; border-color:var(--rule) !important; cursor:pointer}
+  .class-pane button:is([type=submit],.bg-emerald-200,.class-primary) {color:white !important; background:var(--forest) !important}
+  .class-pane button:disabled {cursor:default; opacity:.62}
+  .class-pane .class-refresh {min-height:44px; font-size:14px; font-weight:600}
+  .class-pane progress {accent-color:var(--forest)}
+  .class-pane [role=alert] {color:#923b19 !important}
+  .class-pane :focus-visible,.class-links button:focus-visible {outline:2px solid var(--forest) !important;outline-offset:2px}
+  @media(max-width:760px) {
+    .converge-community-chat .class-links {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-inline:-10px}
+    .class-links button {flex-direction:column;gap:4px;min-width:0}
+    .class-links span {display:none}
+    .class-links small {display:block;font-size:clamp(11px,3.2vw,13px)}
+    .class-pane form {padding-inline: 6px}
+    .class-pane fieldset {min-inline-size:0}
+  }
+}
+
+@layer workspace-paper {
+  .converge-app-page .class-links button:not([aria-current]):not(:hover) {border-bottom-color:transparent !important}
+  .class-section {position:relative}
+  .class-section > div:first-child:has(h2), .class-section > h2 {padding-right:44px}
+  .class-section > .class-refresh {position:absolute;right:0;top:-5px;width:44px;display:grid;place-items:center}
+  .class-pane progress::-webkit-progress-bar {background:var(--wash)}
+  .class-pane progress::-webkit-progress-value {background:var(--forest)}
+  .class-pane progress {appearance:none}
+  .converge-app-page [data-classroom] .converge-community-head__details h1 {font-size:clamp(26px,4vw,44px) !important}
+}

@@ -68,14 +68,15 @@ export function TrainingAssessments({communityId,modules}:{communityId:string;mo
   try{await request({action:"grade",submissionId:grading,points,feedback,attested:gradeConfirm});await load(active.id);setMessage("Lecturer grade recorded and released to the student.");}
   catch(e){setMessage(e instanceof Error?e.message:"Grading failed.");}finally{setBusy(false);}
  }
- return <section id="training-assessments" aria-labelledby="training-assessments-title" className="mt-6 min-w-0 scroll-mt-24 rounded-2xl border border-emerald-200/15 bg-[#111a16] p-4 sm:p-6">
-  <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-200/70">Coursework · Assessment</p><h2 id="training-assessments-title" className="mt-1 text-xl font-semibold">Assignments &amp; practice</h2><p className="mt-2 text-sm leading-6 text-white/55">Complete coursework and check your understanding of the syllabus.</p></div>{canEdit&&<button type="button" className={primary} disabled={busy||loading||!modules.length||items.length>=100} onClick={start}>+ Publish assessment</button>}</div>
+ return <section id="training-assessments" aria-labelledby="training-assessments-title" className="class-section">
+  <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="training-assessments-title" className="mt-1 text-xl font-semibold">Assignments &amp; practice</h2><p className="mt-2 text-sm leading-6 text-white/55">{canEdit?"Set coursework and review submissions.":"Open an assignment or try a practice quiz."}</p></div>{canEdit&&<button type="button" className={primary} disabled={busy||loading||!modules.length||items.length>=100} onClick={start}>+ Publish assessment</button>}</div>
   {loading&&<p role="status" className="mt-3 text-xs text-white/50">Loading assessments…</p>}
   {error&&<p role="alert" className="mt-3 text-sm text-amber-100">{error}</p>}
-  <button type="button" className={button+" mt-3"} disabled={busy||loading} onClick={()=>void load(active?.id)}>Refresh assessments</button>
-  {!canEdit&&!loading&&!error&&<div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-    {([{label:"Assignments submitted",value:progress.submitted+" / "+progress.assigned},{label:"Assignments graded",value:progress.graded},{label:"Recorded points",value:progress.possible?progress.points+" / "+progress.possible:"—"},{label:"Practice completed",value:progress.practiceCompleted+" / "+progress.practiceAvailable}]).map(x=><div key={x.label} className="rounded-xl border border-white/10 bg-black/10 p-3"><p className="text-[11px] text-white/50">{x.label}</p><p className="mt-1 text-xl font-semibold">{x.value}</p></div>)}
-    <p className="col-span-full text-xs text-white/45">Your private progress. Recorded points include only lecturer-graded assignments; practice scores are separate.</p>
+  <button type="button" className="class-refresh" aria-label="Refresh this section" title="Refresh" disabled={busy||loading} onClick={()=>void load(active?.id)}><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg></button>
+  {!canEdit&&!loading&&!error&&items.length>0&&<div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-y py-3 text-sm">
+    {progress.assigned>0&&<span><strong>{progress.submitted} of {progress.assigned}</strong> assignments submitted</span>}
+    {progress.practiceAvailable>0&&<span><strong>{progress.practiceCompleted} of {progress.practiceAvailable}</strong> practice quizzes completed</span>}
+    {progress.graded>0&&<span>{progress.graded} graded · {progress.points} / {progress.possible} points</span>}
   </div>}
   {canEdit&&form&&<form onSubmit={publish} className="mt-4 space-y-3 rounded-xl border border-white/10 p-4">
    <h3 className="text-sm font-semibold">Prepare a new assessment</h3>
@@ -110,7 +111,7 @@ export function TrainingAssessments({communityId,modules}:{communityId:string;mo
    <label className="flex items-start gap-2 text-xs"><input type="checkbox" className="mt-1 accent-emerald-200" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>I reviewed the content, answer key or rubric, and deadline. Published assessments cannot be edited in this release.</label>
    <div className="flex flex-wrap gap-2"><button className={primary} type="submit" disabled={busy||!confirmed||!module}>Publish assessment</button><button className={button} type="button" disabled={busy} onClick={()=>setForm(false)}>Cancel</button></div>
   </form>}
-  {!loading&&!error&&!items.length&&<p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-sm text-white/55">{canEdit?"Publish your first assignment or practice quiz.":"No assessments have been published yet."}</p>}
+  {!loading&&!error&&!items.length&&<p className="mt-4 rounded-xl border border-dashed border-white/10 p-4 text-sm text-white/55">{canEdit?modules.length?"Publish your first assignment or practice quiz.":"Add a module in Lessons before publishing coursework.":"No assessments have been published yet."}</p>}
   {items.length>0&&<div className="mt-5 space-y-3"><label className="block text-xs">Open assessment<select className={input} disabled={busy||loading} value={active?.id??""} onChange={e=>void load(e.target.value)}><option value="" disabled>Choose assessment</option>{items.map(a=><option key={a.id} value={a.id}>{a.kind==="PRACTICE"?"Practice":"Assignment"} · {a.title}</option>)}</select></label>
    {active&&!error&&<article className="min-w-0 rounded-xl border border-white/10 bg-black/10 p-4">
     <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-200">{active.kind==="PRACTICE"?"Practice quiz · not a formal grade":"Written assignment"}</p>
@@ -130,7 +131,7 @@ export function TrainingAssessments({communityId,modules}:{communityId:string;mo
         <label className="block text-xs">Feedback<textarea className={input} rows={3} required maxLength={6000} value={feedback} onChange={e=>{setFeedback(e.target.value);setGradeConfirm(false);}}/></label>
         <label className="flex items-start gap-2 text-xs"><input type="checkbox" className="mt-1 accent-emerald-200" checked={gradeConfirm} required onChange={e=>setGradeConfirm(e.target.checked)}/>I reviewed this work. Release the grade and feedback to this student; it cannot be edited in this release.</label>
         <div className="flex flex-wrap gap-2"><button className={primary} type="submit" disabled={busy||!gradeConfirm}>Release grade</button><button className={button} type="button" disabled={busy} onClick={()=>setGrading("")}>Cancel</button></div>
-       </form>:<button type="button" className={button+" mt-3"} disabled={busy} onClick={()=>{setGrading(s.id);setPoints(0);setFeedback("");setGradeConfirm(false);}}>Review and grade</button>)}
+       </form>:<button type="button" className="class-refresh" disabled={busy} onClick={()=>{setGrading(s.id);setPoints(0);setFeedback("");setGradeConfirm(false);}}>Review and grade</button>)}
      </div>)}
     </>:current?<div className="mt-4 rounded-lg border border-white/10 p-3">
      <p className="text-sm font-semibold">{current.grade?"Your result":"Submitted · awaiting lecturer review"}</p>

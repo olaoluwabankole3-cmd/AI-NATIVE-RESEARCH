@@ -22,11 +22,11 @@ export function TrainingLearningAnalytics({communityId}:{communityId:string}){
   try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"revision",moduleId:module.id,providerConsent:consent})}),p=await r.json();if(!r.ok||!p.result)throw Error(p.error||"Revision unavailable.");setPlan(p);}
   catch(e){setMessage(e instanceof Error?e.message:"Revision unavailable.");}finally{setBusy(false);}
  }
- return <section id="training-learning-analytics" aria-labelledby="learning-analytics-heading" className="mt-6 min-w-0 scroll-mt-24 rounded-2xl border border-emerald-200/15 bg-[#111a16] p-4 sm:p-6">
- <p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-200/70">Learning intelligence</p>
+ return <section id="training-learning-analytics" aria-labelledby="learning-analytics-heading" className="class-section">
+
  <h2 id="learning-analytics-heading" className="mt-1 text-xl font-semibold">{owner?"Class learning overview":"Your learning progress"}</h2>
- <p className="mt-2 text-sm leading-6 text-white/55">{owner?"Review aggregate recorded coursework and practice results across modules. No student ranking or ability labels.":"Understand where to focus your next study session using your own recorded results."} Scores are descriptive signals, not proof of mastery. The revision threshold is 70% of recorded points, not a pass mark.</p>
- <button type="button" className={button+" mt-3"} disabled={loading||busy} onClick={()=>void load()}>Refresh learning data</button>
+ <p className="mt-2 text-sm leading-6 text-white/55">{owner?"Class results by module.":"Your graded work and practice results by module."} Scores below 70% suggest revision. This is separate from a pass mark.</p>
+ <button type="button" className="class-refresh" aria-label="Refresh this section" title="Refresh" disabled={loading||busy} onClick={()=>void load()}><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg></button>
  {loading&&<p role="status" className="mt-3 text-xs text-white/55">Loading learning data…</p>}
  {error&&<p role="alert" className="mt-3 text-sm text-amber-100">{error}</p>}
  <div className="mt-4 space-y-3">{modules.map(m=><article key={m.id} className="rounded-xl border border-white/10 p-3">

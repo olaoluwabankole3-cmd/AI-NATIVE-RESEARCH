@@ -42,10 +42,10 @@ export function TrainingTutor({communityId,modules}:{communityId:string;modules:
      setAnswer({result:p.result,context:p.context,question:submittedQuestion,mode});
    }catch(e){setMessage(e instanceof Error?e.message:"Tutor unavailable.");}finally{setBusy(false);}
  }
- return <section id="training-ai-tutor" aria-labelledby="training-ai-title" className="mt-6 min-w-0 rounded-2xl border border-emerald-200/15 bg-[#111a16] p-4 sm:p-6">
-   <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-200/70">Course-aware learning · AI</p><h2 id="training-ai-title" className="mt-1 text-xl font-semibold">Your classroom tutor</h2><p className="mt-2 text-sm leading-6 text-white/55">Ask about a specific module, practise a concept or revise covered lessons.</p></div><span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/65">{loading?"Loading":enabled?"Enabled by lecturer":"Not enabled"}</span></div>
+ return <section id="training-ai-tutor" aria-labelledby="training-ai-title" className="class-section">
+   <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="training-ai-title" className="mt-1 text-xl font-semibold">Your classroom tutor</h2><p className="mt-2 text-sm leading-6 text-white/55">Ask about a specific module, practise a concept or revise covered lessons.</p></div><span className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/65">{loading?"Loading":enabled?"Enabled by lecturer":"Not enabled"}</span></div>
    {error&&<p role="alert" className="mt-3 text-sm text-amber-100">{error}</p>}
-   <button type="button" className={button+" mt-3"} disabled={busy||loading} onClick={()=>{setAnswer(null);void load();}}>Refresh tutor settings</button>
+   <button type="button" className="class-refresh" aria-label="Refresh this section" title="Refresh" disabled={busy||loading} onClick={()=>{setAnswer(null);void load();}}><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg></button>
    {canEdit&&<details className="mt-4 rounded-xl border border-white/10 p-4"><summary className="cursor-pointer text-sm font-semibold">Lecturer controls</summary>
      <form onSubmit={save} className="mt-4 space-y-3">
        <fieldset disabled={busy||loading} className="space-y-3 disabled:opacity-50">

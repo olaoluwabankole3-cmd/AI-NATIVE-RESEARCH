@@ -3,6 +3,7 @@
 import { CommunityShare } from "@/components/community-share";
 import { TopicAccess } from "@/components/topic-access";
 import Link from "next/link";
+import { ClassNavigation, openClassSection, useClassSection } from "@/components/training-navigation";
 import { TrainingCurriculum } from "@/components/training-curriculum";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
@@ -62,6 +63,7 @@ export default function CommunityPage() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [type, setType] = useState<"DISCUSSION" | "RESEARCH">("DISCUSSION");
+  const currentSection = useClassSection();
   const [filter, setFilter] = useState<TopicFilter>("ALL");
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
@@ -69,6 +71,8 @@ export default function CommunityPage() {
 
   const isOwner = Boolean(community && userId && community.created_by === userId);
   const currentIsMember = isOwner || isMember;
+  const classroom = community?.purpose === "TRAINING" && currentIsMember && !isBanned;
+  const showDiscussions = !classroom || currentSection === "community-conversations";
   const canCreateTopic = Boolean(isOwner || (isMember && community?.members_can_create_topics));
   const privateLocked = Boolean(isBanned || (community?.visibility === "PRIVATE" && !currentIsMember));
 
@@ -360,7 +364,7 @@ export default function CommunityPage() {
       <div className="mx-auto max-w-[1440px] px-4 pb-16 sm:px-7 lg:px-10">
         <div className="converge-community-back border-b border-white/[0.09] py-5"><Link href="/communities" aria-label="Back to communities" className="inline-flex items-center gap-2 text-xs font-medium text-white/45 transition hover:text-emerald-200"><span aria-hidden="true" className="text-xl leading-none">←</span></Link></div>
 
-        <header id="community-overview" className="converge-community-head converge-page-intro">
+        <header id="community-overview" data-classroom={classroom || undefined} className="converge-community-head converge-page-intro">
           <div className="converge-community-head__main">
             <span className="converge-community-head__avatar" aria-hidden="true">{community.name.charAt(0).toUpperCase()}</span>
             <div className="converge-community-head__details">
@@ -369,7 +373,7 @@ export default function CommunityPage() {
                 <span className="converge-community-head__privacy">{community.visibility === "PRIVATE" ? "Private" : "Public"}</span>
               </div>
               <h1>{community.name}</h1>
-              <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":"A shared space for discussion, evidence and research.")}</p>
+              {(!classroom || community.description) && <p className="converge-community-head__description">{community.description || (community.purpose==="TRAINING"?"A private space for teaching and learning.":"A shared space for discussion, evidence and research.")}</p>}
               <div className="converge-community-head__meta">
                 {(community.visibility === "PUBLIC" || isOwner) && <span>{memberCount} {memberCount === 1 ? "member" : "members"}</span>}
                 {!privateLocked && <><span>{discussionCount} discussions</span>{community.purpose!=="TRAINING"&&<span>{researchCount} research rooms</span>}</>}
@@ -380,7 +384,7 @@ export default function CommunityPage() {
           <div className="converge-community-head__actions">
             {!currentIsMember && community.visibility === "PUBLIC" && <button type="button" disabled={joining} onClick={() => void handleJoinPublic()} className="converge-community-action converge-community-action--primary">{joining ? "Joining…" : "Join community"}</button>}
             {privateLocked && !isBanned && joinRequest?.status !== "PENDING" && <button type="button" onClick={() => setShowRequestForm((value) => !value)} className="converge-community-action converge-community-action--primary">{showRequestForm ? "Cancel request" : "Request access"}</button>}
-            {canCreateTopic && <button type="button" onClick={() => { setShowForm((value) => !value); setMessage(""); }} aria-expanded={showForm} aria-controls="create-topic-form" className="converge-community-action converge-community-action--primary"><span aria-hidden="true">{showForm ? "×" : "+"}</span>{showForm ? "Cancel" : community.purpose==="TRAINING"?"New class discussion":"New discussion"}</button>}
+            {canCreateTopic && <button type="button" onClick={() => { if (classroom) openClassSection("community-conversations"); setShowForm((value) => !value); setMessage(""); }} aria-expanded={showForm} aria-controls="create-topic-form" className="converge-community-action converge-community-action--primary"><span aria-hidden="true">{showForm ? "×" : "+"}</span>{showForm ? "Cancel" : community.purpose==="TRAINING"?"New class discussion":"New discussion"}</button>}
             {currentIsMember && !isBanned && <CommunityShare name={community.name} privateCommunity={community.visibility === "PRIVATE"} />}
             {(isOwner || memberRole === "OWNER" || memberRole === "MODERATOR") && <details className="converge-community-manage-menu">
               <summary aria-label="Community management options" className="converge-community-action">Manage <span aria-hidden="true">⋯</span>{pendingRequestCount > 0 && isOwner && <span className="converge-community-manage-menu__count">{pendingRequestCount}</span>}</summary>
@@ -392,14 +396,15 @@ export default function CommunityPage() {
           </div>
         </header>
 
-        {!privateLocked && <nav className="converge-community-section-nav" aria-label="Community sections">
+        {classroom && !showForm && <ClassNavigation active={currentSection} />}
+        {!privateLocked && !classroom && <nav className="converge-community-section-nav" aria-label="Community sections">
           <a href="#community-conversations" onClick={() => setFilter("ALL")} className={filter === "ALL" ? "is-active" : ""} aria-current={filter === "ALL" ? "location" : undefined}>All <span>{topics.length}</span></a>
           <a href="#community-conversations" onClick={() => setFilter("DISCUSSION")} className={filter === "DISCUSSION" ? "is-active" : ""} aria-current={filter === "DISCUSSION" ? "location" : undefined}>Discussions <span>{discussionCount}</span></a>
-          {community.purpose!=="TRAINING"&&<a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>}{community.purpose==="TRAINING"&&<><a href="#training-curriculum">Curriculum</a><a href="#training-ai-tutor">AI tutor</a><a href="#training-assessments">Assignments</a><a href="#training-learning-analytics">Learning progress</a></>}
+          {community.purpose!=="TRAINING"&&<a href="#community-conversations" onClick={() => setFilter("RESEARCH")} className={filter === "RESEARCH" ? "is-active" : ""} aria-current={filter === "RESEARCH" ? "location" : undefined}>Research <span>{researchCount}</span></a>}
         </nav>}
 
-        {community.purpose==="TRAINING"&&!privateLocked&&currentIsMember&&<TrainingCurriculum key={community.id} communityId={community.id} />}
-        {!privateLocked && organizerTopic && <section className="converge-community-organizer" aria-label="Latest topic from the community owner">
+        {community.purpose==="TRAINING"&&!privateLocked&&currentIsMember&&<TrainingCurriculum section={showForm ? "community-conversations" : currentSection} key={community.id} communityId={community.id} />}
+        {showDiscussions && (!classroom || !showForm) && !privateLocked && organizerTopic && <section className="converge-community-organizer" aria-label="Latest topic from the community owner">
           <div className="converge-community-organizer__symbol" aria-hidden="true">✦</div>
           <div className="converge-community-organizer__body">
             <p>FROM THE COMMUNITY OWNER <span>· {relativeDate(organizerTopic.created_at)}</span></p>
@@ -446,15 +451,15 @@ export default function CommunityPage() {
           </div>
         </form>}
 
-        {!privateLocked && <div className="grid gap-8 pt-7 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10">
+        {showDiscussions && !privateLocked && <div className="grid gap-8 pt-7 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10">
           <section id="community-conversations" className="converge-community-conversations min-w-0 scroll-mt-32" aria-label="Community discussions and research rooms">
             <div className="converge-community-conversations__heading">
               <div>
-                <p className="converge-community-conversations__eyebrow">COMMUNITY CONVERSATIONS</p>
-                <h2>{filter === "RESEARCH" ? "Research rooms" : filter === "DISCUSSION" ? "Discussions" : "All conversations"}</h2>
+                <p className="converge-community-conversations__eyebrow">{classroom ? "CLASS DISCUSSIONS" : "COMMUNITY CONVERSATIONS"}</p>
+                <h2>{classroom ? "Discussions" : filter === "RESEARCH" ? "Research rooms" : filter === "DISCUSSION" ? "Discussions" : "All conversations"}</h2>
                 <p>{visibleTopics.length} {visibleTopics.length === 1 ? "conversation" : "conversations"} · most recently active first</p>
               </div>
-              {canCreateTopic && <button type="button" className="converge-community-conversations__new" onClick={() => { setShowForm(true); setMessage(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>+ New topic</button>}
+              {!classroom && canCreateTopic && <button type="button" className="converge-community-conversations__new" onClick={() => { setShowForm(true); setMessage(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>+ New topic</button>}
             </div>
             {!currentIsMember && community.visibility === "PUBLIC" && <p className="converge-community-join-note">You can read this public space. <button type="button" onClick={() => void handleJoinPublic()}>Join to participate</button> in conversations.</p>}
             {!canCreateTopic && currentIsMember && <p className="converge-community-join-note">The owner currently manages who can start new topics. Members can still participate in existing conversations.</p>}
@@ -468,11 +473,11 @@ export default function CommunityPage() {
                 <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search conversations…" />
                 {search && <button type="button" aria-label="Clear community search" onClick={() => setSearch("")}>×</button>}
               </label>
-              <div className="converge-community-conversations__filters" role="group" aria-label="Filter community conversations">
+              {!classroom && <div className="converge-community-conversations__filters" role="group" aria-label="Filter community conversations">
                 {([{ id:"ALL",label:"All" },{ id:"DISCUSSION",label:"Discussions" },{ id:"RESEARCH",label:"Research" }] as { id:TopicFilter; label:string }[]).filter(item=>community.purpose!=="TRAINING"||item.id!=="RESEARCH").map((item) =>
                   <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>
                 )}
-              </div>
+              </div>}
             </div>
             {visibleTopics.length === 0 ? (
               <div className="converge-community-conversations__empty">
