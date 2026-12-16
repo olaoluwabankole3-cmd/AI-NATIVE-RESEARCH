@@ -37,7 +37,7 @@ test("research material, peer review and outcome stages retain the existing func
     assert.match(room, new RegExp('workspaceStage === "' + stage + '"'));
     assert.match(room, new RegExp('hidden=\\{workspaceStage !== "' + stage + '"\\}'));
   }
-  assert.match(room, /aria-label="Evidence workflow steps"/);
+  assert.match(room, /role="tablist" aria-label="Evidence sections"/);
   assert.match(room, /ResearchLineagePanel/);
   assert.match(room, /ResearchEvidenceReviewPanel/);
   assert.match(room, /handleGenerateSynthesis/);

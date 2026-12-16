@@ -2,48 +2,6 @@ export type TutorMode = "EXPLAIN" | "PRACTICE" | "REVISION" | "TEACHING_ASSISTAN
 export type TrainingModule = {id:string;community_id:string;title:string;objectives:string;material:string;position:number;covered:boolean;updated_at:string};
 export type TutorResult = {answer:string;additional:string;nextStep:string;quotes:Array<{text:string;field:"objectives"|"material"}>};
 export const tutorModes: readonly TutorMode[]=["EXPLAIN","PRACTICE","REVISION","TEACHING_ASSISTANT"];
-type TutorProvider = { name:string; baseUrl:string; apiKey:string; model:string };
-
-export async function requestTutorAnswer(
-  providers: readonly TutorProvider[], module: TrainingModule, mode: TutorMode,
-  question: string, guidance: string, send: typeof fetch = fetch
-) {
-  const {system,user} = buildTutorPrompt(module,mode,question,guidance);
-  const messages = [{role:"system",content:system},{role:"user",content:user}];
-  for (const name of ["groq","gemini","openrouter"]) {
-    const provider = providers.find(p => p.name === name && p.apiKey);
-    if (!provider) continue;
-    // Four attempts at most, leaving 12 seconds for classroom checks on the 60s route.
-    const attempts = name === "openrouter" ? 2 : 1;
-    for (let attempt=0; attempt<attempts; attempt++) {
-      try {
-        const response = await send(provider.baseUrl.replace(/\/$/,"")+"/chat/completions", {
-          method:"POST", cache:"no-store", redirect:"error",
-          signal:AbortSignal.timeout(12000),
-          headers:{"Content-Type":"application/json",Authorization:"Bearer "+provider.apiKey},
-          body:JSON.stringify({
-            ...(name === "openrouter" && provider.model === "openrouter/free"
-              ? {models:["google/gemma-4-31b-it:free","nvidia/nemotron-3.5-lightning:free","google/gemma-4-26b-a4b-it:free"]}
-              : {model:provider.model}),
-            temperature:0.3, max_tokens:1200, messages,
-            ...(name === "openrouter" ? {
-              provider:{data_collection:"deny",sort:"latency"}, reasoning:{enabled:false}
-            } : {})
-          })
-        });
-        if ([502,503,504].includes(response.status)) continue;
-        if (!response.ok) break;
-        const payload = await response.json();
-        const result = parseTutorResult(payload?.choices?.[0]?.message?.content,module);
-        if (result) return {...result,provider:name,model:typeof payload.model==="string" ? payload.model : provider.model};
-        break;
-      } catch (error) {
-        if (!(error instanceof Error && error.name === "TimeoutError")) break;
-      }
-    }
-  }
-  throw new Error("The AI tutor could not produce a valid lesson response.");
-}
 export function buildTutorPrompt(module:TrainingModule,mode:TutorMode,question:string,guidance:string){
   const system=[
     "You are Converge's educational AI tutor, not a research specialist or a human lecturer.",

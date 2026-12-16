@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {requestTutorAnswer} from "../lib/training-tutor.ts";
+import {runtime} from "./load-agent-runtime.mjs";
+const {requestTutorAnswer}=runtime;
 
 const lesson={title:"Trays",material:"A tray holds 13 tiles.",objectives:"Multiply.",position:1,covered:true};
 const providers=["openai","gemini","openrouter","groq","groq"].map(name=>({
