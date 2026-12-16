@@ -55,7 +55,7 @@ export async function POST(request:Request,{params}:Params){
   if(!module.covered&&!settings.data.allow_preview&&p.mode!=="TEACHING_ASSISTANT")return reply({error:"This module has not been covered. Ask your lecturer to enable previews."},409);
   const quota=await ctx.admin!.rpc("reserve_training_tutor_request",{p_user_id:ctx.user!.id,p_community_id:id});
   if(quota.error)return reply({error:"Tutor usage control unavailable."},503);
-  if(quota.data!==true)return reply({error:"Tutor usage limit reached. Wait before trying again (maximum 10 requests per hour)."},429);
+  if(quota.data!==true)return reply({error:"Wait at least 15 seconds between questions. If you’ve used all 10 requests this hour, try again later."},429);
   try{
     const result=await runTrainingTutor(module,p.mode as TutorMode,p.question.trim(),settings.data.guidance??"");
     const access=await getCommunityAccess(ctx.admin!,id,ctx.user!.id);

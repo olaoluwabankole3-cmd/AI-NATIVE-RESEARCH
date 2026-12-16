@@ -20,6 +20,15 @@ test("only exact excerpts from the selected course module are accepted",()=>{
  assert.equal(parseTutorResult(JSON.stringify({...valid,answer:"x".repeat(2500)}),module),null);
  assert.deepEqual(parseTutorResult(JSON.stringify({...valid,quotes:[]}),module).quotes,[]);
 });
+test("tutor keeps class codes copyable and validates exact quotes separately",()=>{
+ const lesson={...module,material:"Use the code PINE-257 for this tray."};
+ const raw={...valid,answer:"**PINE‑257** and XY‑333",quotes:[{field:"material",text:lesson.material}]};
+ const parsed=parseTutorResult(JSON.stringify(raw),lesson);
+ assert.equal(parsed.answer,"PINE-257 and XY‑333");
+ assert.deepEqual(parsed.quotes,raw.quotes);
+ raw.quotes[0].text="Use the code PINE‑257 for this tray.";
+ assert.equal(parseTutorResult(JSON.stringify(raw),lesson),null);
+});
 test("tutor API enforces classroom membership, owner opt-in, upcoming policy, module scoping and quota",()=>{
  const api=readFileSync(new URL("../app/api/communities/[id]/tutor/route.ts",import.meta.url),"utf8");
  assert.match(api,/auth\.auth\.getUser/);assert.match(api,/access\.canParticipate/);assert.match(api,/purpose!=="TRAINING"/);
