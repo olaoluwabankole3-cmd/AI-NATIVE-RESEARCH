@@ -1,3 +1,4 @@
+import { groupReport } from "@/lib/group-statistics";
 import type { ResearchContext } from "@/lib/research-context";
 import { feedbackUsesGivenNumbers, parseFeedbackDraft } from "@/lib/training-learning-analytics";
 import { validateQuiz } from "@/lib/training-assessments";
@@ -154,6 +155,8 @@ export async function runAgent(
     label:"E"+(i+1), type:item.artifact_type, title:item.title, text:item.content.slice(0,3000),
     source:item.provenance?.source_url, generatedBy:item.provenance?.generated_by_agent_name
   }));
+  const comparison=(synthesis || /\b(?:baseline|attrition|rates?|percentages?|gap|reconcil\w*|duplicates?|enrolled|causal\w*|causation|ranking|comparison|reliable|review|calculat\w*|claim|bounds?|missing|confiden\w*|significan\w*)\b/i.test(currentQuestion))
+    ? groupReport(evidence) : undefined;
   const checks=evidence.flatMap(e=>{
     const values=cohortChecks(e.text);
     return values?[{source:e.label,...values}]:[];
@@ -163,10 +166,14 @@ export async function runAgent(
   // For a single, unambiguous cohort, render calculations from the record.
   // Let the model interpret design and bias, without rewriting the numbers.
   const c=checks.length===1?checks[0]:undefined;
-  const ledger=c && !questions.some(q=>q.finding) && (numericReview || (synthesis && !reviews.length)
+  const ledger=!!comparison || c && !questions.some(q=>q.finding) && (numericReview || (synthesis && !reviews.length)
     || (!synthesis && /reconcile|defensible|range of plausible|pass rate|causal claim|alternative explanation/i.test(currentQuestion)));
   const facts:string[]=[];
-  if(ledger && c){
+  if(comparison){
+    if(!comparison.result)throw new Error(comparison.lines[0]);
+    if(respondingToReview && reviews[0].verdict==="REQUIRES_REVISION")facts.push("The reviewer requested revisions. The comparison below uses unique outcomes and both extremes for missing results.");
+    facts.push(...comparison.lines);
+  } else if(ledger && c){
     const baseline=100*c.baseline/c.total;
     const rate=(n:number)=>Number(n.toFixed(3))+"%";
     const change=(n:number)=>{const d=Number((n-baseline).toFixed(3));return (d>0?"+":"")+d;};
@@ -299,7 +306,7 @@ export async function runAgent(
       }).slice(0,synthesis?6:4).join(" ");
       if(interpretation.length<35)return null;
     }
-    const combined=ledger?facts.join(" ")+"\n\n"+interpretation:text;
+    const combined=ledger?facts.join(comparison?"\n":" ")+"\n\n"+interpretation:text;
     const rendered=combined.replace(/\[\s*E(\d+)\s*\]|\bE(\d+)\b/gi,(_,a,b)=>{
       const item=evidence[Number(a||b)-1];
       if(!item){invalid=true;return "";}
@@ -310,7 +317,7 @@ export async function runAgent(
 
   // The replies route may run two agents sequentially within 60 seconds.
   const result = await requestWithFallback(providers, {
-    system:ledger?interpretationPrompt:buildSystemPrompt(agent,synthesis,detailed||respondingToReview),
+    system:comparison?interpretationPrompt+"\nThe application supplies all numerical results. Discuss only the interpretation of this two-group comparison. Focus on why the more reliable source resolves discrepancies, limitations on causal claims and the implications of missing outcomes. Use no numbers. Cite protocol and records with bracketed evidence labels. Do not claim to have verified original data.":ledger?interpretationPrompt:buildSystemPrompt(agent,synthesis,detailed||respondingToReview),
     user:ledger?qualitativeInput:userPrompt, temperature:ledger?0.1:0.3,
     maxTokens:synthesis?2800:detailed?2100:1500, timeoutMs:synthesis?12000:6500, parse:readReply,
     unavailable:"No research provider returned a usable response."
