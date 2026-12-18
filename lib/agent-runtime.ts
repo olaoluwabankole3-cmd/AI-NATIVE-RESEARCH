@@ -289,11 +289,14 @@ export async function runAgent(
     if(ledger){
       // The title of an audit alone does not establish independent verification.
       const independenceRecorded=evidence.some(e=>/\bindependen(t|tly)\b/i.test(e.text));
+      const verificationRecorded=evidence.some(e=>/\bverified\b/i.test(e.text));
       interpretation=interpretation.split(/(?<=[.!?])\s+/).filter(sentence=>{
         if(!independenceRecorded && /\bindependent(?:ly)?\b/i.test(sentence) && !/\bpeer review/i.test(sentence))return false;
+        if(!verificationRecorded && /\b(?:verified|unverified|undocumented|authenticated|verification)\b/i.test(sentence))return false;
+        if(/\b(?:will ensure|guarantees?|randomi[sz]ed baseline)\b/i.test(sentence))return false;
         if(/\b(?:severe(?:ly)?|definite(?:ly)?|proven)\b[^.]{0,55}\b(?:bias|selection)\b/i.test(sentence))return false;
         return !/\b(?:clinically meaningful|statistically significant|between the audited figure)\b/i.test(sentence);
-      }).join(" ");
+      }).slice(0,synthesis?6:4).join(" ");
       if(interpretation.length<35)return null;
     }
     const combined=ledger?facts.join(" ")+"\n\n"+interpretation:text;
