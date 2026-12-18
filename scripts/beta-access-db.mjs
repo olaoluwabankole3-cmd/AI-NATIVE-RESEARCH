@@ -1,0 +1,47 @@
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new PGlite();
+const one=async sql=>(await db.query(sql)).rows[0].v;
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const login=n=>db.exec("reset role;set role authenticated;set request.jwt.claim.sub='"+id(n)+"';");
+const add=(n,email,confirmed=true)=>db.exec("insert into auth.users values ('"+id(n)+"','"+email+"',false,"+(confirmed?"now()":"null")+")");
+await db.exec(`create role authenticated; create role anon; create role authenticator;create role service_role;
+create schema auth; create schema storage;
+create table auth.users(id uuid primary key,email text,is_anonymous boolean,email_confirmed_at timestamptz);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create table public.fixture(n int); insert into public.fixture values (1);
+alter table public.fixture enable row level security;create policy reader on public.fixture for select to authenticated using(true);
+grant select on public.fixture to authenticated;`);
+await add(1,"member@example.test");
+await db.exec(readFileSync("supabase/beta/invite-only.sql","utf8"));
+await db.exec("insert into beta_private.invitations(email,expires_at) values ('reader@example.test',now()+interval '1 day'),('old@example.test',now()-interval '1 hour')");
+await assert.rejects(add(2,'outside@example.test'),/Invitation required/);
+await assert.rejects(add(3,'old@example.test'),/Invitation required/);
+await add(4,'Reader@example.test',false);
+await assert.rejects(add(5,'reader@example.test'),/Invitation required/);
+console.log('PASS new, expired, uninvited, single use');
+const status=()=>one('select public.beta_access_status() v');
+const accept=(args="true,true,true",v="2026-12-18.1")=>one("select public.accept_beta_terms('"+v+"',"+args+") v");
+await login(4);assert.equal(await status(),'closed');assert.equal(await accept(),false);
+await db.exec("reset role;update auth.users set email_confirmed_at=now() where id='"+id(4)+"'");
+for(const n of [1,4]){
+await login(n);assert.equal(await status(),'eligible');
+assert.equal(await one('select count(*)::int v from fixture'),0);
+await db.exec("set request.path='/rpc/review_topic_access'");
+await assert.rejects(db.exec('select public.check_beta_request()'),/Beta confirmation/);
+await db.exec("set request.path='/rpc/accept_beta_terms';select public.check_beta_request()");
+for(const choice of ['false,true,true','true,false,true','true,true,false','null,true,true'])assert.equal(await accept(choice),false);
+assert.equal(await accept("true,true,true","stale"),false);
+assert.equal(await accept(),true);assert.equal(await accept(),true);assert.equal(await status(),'accepted');
+assert.equal(await one('select count(*)::int v from fixture'),1);
+await assert.rejects(db.exec('select * from beta_private.invitations'),/permission denied/);
+console.log('PASS user',n,'version, age, terms, acknowledgement, RLS and RPC')
+}
+await db.exec("reset role");
+assert.equal(await one("select count(*)::int v from beta_private.acceptances"),2);
+await db.exec("update beta_private.members set revoked_at=now() where user_id='"+id(4)+"'");
+await login(4);assert.equal(await status(),'closed');assert.equal(await accept(),false);
+await db.exec("reset role;create or replace function beta_private.current_revision() returns text language sql immutable as $$select 'future'::text$$");
+await login(1);assert.equal(await status(),'eligible');assert.equal(await accept(),false);
+console.log('PASS revocation and version change');await db.close();

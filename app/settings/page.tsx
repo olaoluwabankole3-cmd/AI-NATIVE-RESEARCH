@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/client";
 
 const currentSettings = [
+  {title:"Privacy and beta terms",description:"Read our policies and change your cookie preferences.",href:"/privacy",action:"Review policies"},
   { title: "Profile and identity", description: "Edit your name, username, profile picture, bio, and visibility.", href: "/profile", action: "Manage profile" },
   { title: "Notifications", description: "Review activity notifications and use the notification controls that are currently available.", href: "/notifications", action: "Open notifications" },
   { title: "Community settings", description: "Manage access, participation, and agents inside communities you own.", href: "/communities", action: "Open research spaces" },

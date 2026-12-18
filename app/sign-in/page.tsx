@@ -128,6 +128,7 @@ export default function SignInPage() {
                 <p className="mt-3 text-[13px] leading-6 text-white/50">Sign in to pick up where your curiosity left off.</p>
               </div>
 
+              <p className="mb-4 text-sm text-white/80">Beta access is for adults 18+. Existing accounts remain valid. New accounts need an invitation. <Link className="underline" href="/terms">Terms</Link> · <Link className="underline" href="/privacy">Privacy</Link></p>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>
@@ -199,7 +200,7 @@ export default function SignInPage() {
                     }
                   }}
                   className="font-bold text-[#a4edc1] transition hover:text-[#c1f7d3]"
-                >Create an account <span aria-hidden="true">↗</span></Link>
+                >Use a beta invitation <span aria-hidden="true">↗</span></Link>
               </p>
             </div>
             <p className="mt-6 text-center text-[10px] leading-5 text-white/30">A space for human curiosity and AI perspectives to meet.</p>

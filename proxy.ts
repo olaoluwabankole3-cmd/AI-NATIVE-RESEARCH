@@ -1,9 +1,16 @@
+import {preview,isPublicPath} from "@/lib/beta";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  const path=request.nextUrl.pathname.replace(/\/+$/,"")||"/";
+  if(preview){
+    if(["/beta","/privacy","/terms","/cookies","/refunds"].includes(path))return response;
+    if(path.startsWith("/api/"))return NextResponse.json({error:"Preview only"},{status:403});
+    return NextResponse.redirect(new URL("/beta",request.url));
+  }
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -27,32 +34,31 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // Refresh auth cookies when possible. A temporary Auth outage should not
-  // turn public routes into 500s; protected handlers still verify getUser()
-  // independently and will reject missing/expired sessions.
-  try {
-    const { data } = await supabase.auth.getClaims();
-    const path = request.nextUrl.pathname;
-    // Keep shared community links intact across sign-in, sign-up and email confirmation.
-    // Only carry the community path, never caller-supplied redirect parameters.
-    if (!data?.claims?.sub && /^\/communities\/[^/]+\/?$/.test(path)) {
-      const login = new URL("/sign-in", request.url);
-      login.searchParams.set("redirect", path);
-      const redirect = NextResponse.redirect(login);
-      redirect.headers.set("Cache-Control", "private, no-store");
-      response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
-      return redirect;
-    }
-  } catch {
-    // Fail open only for public page rendering, never for protected operations.
+  if(isPublicPath(path))return response;
+  const api=path.startsWith("/api/");
+  function redirectTo(route:string){
+    const target=new URL(route,request.url);
+    target.searchParams.set("redirect",path);
+    const out=NextResponse.redirect(target);
+    out.headers.set("Cache-Control","private, no-store");
+    response.cookies.getAll().forEach(c=>out.cookies.set(c));
+    return out;
   }
-
-  return response;
+  try{
+    const {data}=await supabase.auth.getClaims();
+    if(!data?.claims?.sub)return api?NextResponse.json({error:"Sign in first."},{status:401}):redirectTo("/sign-in");
+    const status=await supabase.rpc("beta_access_status");
+    if(status.error||status.data!=="accepted")return api?NextResponse.json({error:"Beta confirmation required."},{status:403}):redirectTo("/beta");
+    response.headers.set("Cache-Control","private, no-store");
+    return response;
+  }catch{
+    return NextResponse.json({error:"Access check unavailable."},{status:503});
+  }
 }
 
 export const config = {
   matcher: [
-    // Health endpoints must remain lightweight even during an Auth outage.
+    "/api/:path*",
     "/((?!api/(?:health|ready)(?:/|$)|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

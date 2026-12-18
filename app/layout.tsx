@@ -1,3 +1,6 @@
+import {PrivacyChoice} from "@/components/privacy-choice";
+import {preview} from "@/lib/beta";
+import "./beta/beta.css";
 import type { Metadata } from "next";
 import "./globals.css";
 import "./marketing.css";
@@ -30,8 +33,8 @@ export default function RootLayout({
             UI-only preview. No live database is connected; sign-in, messaging, research and AI actions are disabled here.
           </div>
         )}
-        {children}
-        {voiceCallsEnabled && <IncomingVoiceCall />}</body>
+        <PrivacyChoice />{children}
+        {!preview && voiceCallsEnabled && <IncomingVoiceCall />}</body>
     </html>
   );
 }

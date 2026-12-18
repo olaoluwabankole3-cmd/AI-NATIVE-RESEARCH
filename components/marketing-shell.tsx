@@ -16,12 +16,12 @@ export function MarketingFooter() {
         <div className="marketing-footer__links">
           <div><span className="marketing-footer__label">Explore</span><Link href="/platform">Platform</Link><Link href="/ai-research">AI research</Link><Link href="/how-it-works">How it works</Link></div>
           <div><span className="marketing-footer__label">Who it’s for</span><Link href="/for-organizations">Organisations</Link><Link href="/medical-intelligence">Medical Intelligence</Link><Link href="/about">About Converge</Link></div>
-          <div><span className="marketing-footer__label">Get started</span><Link href="/contact">Contact</Link><Link href="/sign-up">Create an account</Link><Link href="/sign-in">Sign in</Link></div>
+          <div><span className="marketing-footer__label">Get started</span><Link href="/contact">Contact</Link><Link href="/sign-up">Use a beta invitation</Link><Link href="/sign-in">Sign in</Link></div>
         </div>
       </div>
       <div className="marketing-footer__bottom">
         <span>© {new Date().getFullYear()} Converge</span>
-        <span>Thoughtful collaboration. Clearer outcomes.</span>
+        <span><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <Link href="/cookies">Cookies</Link> · <Link href="/refunds">Refunds</Link></span>
       </div>
     </footer>
   );

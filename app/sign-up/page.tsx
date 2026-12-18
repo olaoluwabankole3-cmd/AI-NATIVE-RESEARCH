@@ -14,6 +14,7 @@ function safePostSignInDestination(): string {
 export default function SignUpPage() {
   const router = useRouter();
   const supabase = createClient();
+  const [adult,setAdult]=useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -25,6 +26,7 @@ export default function SignUpPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(!adult)return;
     setMessage("");
     setSuccess(false);
 
@@ -49,7 +51,7 @@ export default function SignUpPage() {
       });
 
       if (error) {
-        setMessage(error.message);
+        setMessage("Registration could not be completed. Check your invitation and email address, or sign in if you already have an account.");
         return;
       }
       if (data.session && data.user) {
@@ -67,6 +69,7 @@ export default function SignUpPage() {
   }
 
   async function continueWithGoogle() {
+    if(!adult)return;
     setLoading(true);
     setMessage("");
     setSuccess(false);
@@ -139,11 +142,13 @@ export default function SignUpPage() {
             <div className="rounded-[28px] border border-white/[0.11] bg-[#101815]/90 p-6 shadow-[0_30px_100px_rgba(0,0,0,0.36)] backdrop-blur-2xl sm:p-9">
               <div className="mb-8">
                 <div className="mb-6 grid size-12 place-items-center rounded-[16px] border border-emerald-200/20 bg-emerald-200/[0.08] text-[21px] text-[#a4edc1]">✳</div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a4edc1]">Start exploring</p>
-                <h2 className="mt-3 text-[34px] font-bold leading-tight tracking-[-0.065em] sm:text-[39px]">Create your account.</h2>
-                <p className="mt-3 text-[13px] leading-6 text-white/50">A place for your questions, conversations, and discoveries.</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a4edc1]">Private beta · 18+</p>
+                <h2 className="mt-3 text-[34px] font-bold leading-tight tracking-[-0.065em] sm:text-[39px]">Use your invitation.</h2>
+                <p className="mt-3 text-[13px] leading-6 text-white/50">Use the email address we invited. A community link alone does not give beta access.</p>
               </div>
 
+              <p className="mb-4 text-sm leading-6 text-white/85">Read the <Link className="underline" href="/privacy">privacy policy</Link> and <Link className="underline" href="/terms">terms</Link>. After sign-in, confirm both before entering the beta.</p>
+              <label className="mb-5 flex gap-3 items-center text-sm"><input type="checkbox" checked={adult} className="size-5" onChange={e=>setAdult(e.target.checked)}/> I’m at least 18 years old.</label>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>
@@ -198,7 +203,7 @@ export default function SignUpPage() {
 
                 {message && <p role={success ? "status" : "alert"} className={`rounded-[12px] border px-4 py-3 text-[12px] leading-5 ${success ? "border-emerald-200/20 bg-emerald-200/[0.06] text-[#b9f2cd]" : "border-red-300/20 bg-red-300/[0.06] text-red-200"}`}>{message}</p>}
 
-                <button type="submit" disabled={loading} className="group mt-2 flex h-[53px] w-full items-center justify-center gap-3 rounded-full bg-[#a4edc1] px-5 text-[13px] font-extrabold text-[#102219] shadow-[0_10px_30px_rgba(119,222,158,0.12)] transition hover:-translate-y-0.5 hover:bg-[#c1f7d3] hover:shadow-[0_14px_36px_rgba(119,222,158,0.2)] disabled:cursor-not-allowed disabled:opacity-60">
+                <button type="submit" disabled={loading||!adult} className="group mt-2 flex h-[53px] w-full items-center justify-center gap-3 rounded-full bg-[#a4edc1] px-5 text-[13px] font-extrabold text-[#102219] shadow-[0_10px_30px_rgba(119,222,158,0.12)] transition hover:-translate-y-0.5 hover:bg-[#c1f7d3] hover:shadow-[0_14px_36px_rgba(119,222,158,0.2)] disabled:cursor-not-allowed disabled:opacity-60">
                   {loading ? "Creating your account…" : "Create your Converge account"}
                   {!loading && <span aria-hidden="true" className="text-[17px] transition group-hover:translate-x-1">↗</span>}
                 </button>
@@ -207,7 +212,7 @@ export default function SignUpPage() {
               <button
                 type="button"
                 onClick={() => void continueWithGoogle()}
-                disabled={loading}
+                disabled={loading||!adult}
                 className="mt-4 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-white/[0.14] bg-white/[0.04] px-5 text-[13px] font-bold text-white/85 transition hover:border-white/25 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <svg viewBox="0 0 48 48" aria-hidden="true" className="size-[18px]">
