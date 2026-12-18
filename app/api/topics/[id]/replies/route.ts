@@ -1,3 +1,4 @@
+import { readResearchContext } from "@/lib/research-context";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -41,7 +42,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: topic, error: topicError } = await admin.from("topics").select("id, community_id, title, body, type").eq("id", topicId).single();
+  const { data: topic, error: topicError } = await authClient.from("topics").select("id, community_id, title, body, type").eq("id", topicId).single();
   if (topicError || !topic) return NextResponse.json({ error: "Topic not found." }, { status: 404 });
 
   const communityAccess = await getCommunityAccess(admin, topic.community_id, userId);
@@ -151,11 +152,13 @@ export async function POST(request: Request, { params }: Params) {
     .select("id, artifact_type, title, content, created_at, provenance")
     .eq("topic_id", topicId)
     .order("created_at", { ascending: false })
-    .limit(12);
+    .in("artifact_type", ["CLAIM","SOURCE","EVIDENCE"]).limit(60);
 
   if (artifactsError && !missingTable(artifactsError)) {
     warnings.push("Saved research artifacts were unavailable to the specialists for this reply.");
   }
+  const research = topic.type === "RESEARCH"
+    ? await readResearchContext(admin,topicId).catch(() => null) : {};
   const contextArtifacts = artifactsError
     ? [] as AgentArtifactContext[]
     : (artifactRows ?? []) as AgentArtifactContext[];
@@ -220,7 +223,8 @@ export async function POST(request: Request, { params }: Params) {
         continue;
       }
 
-      const result = await runAgent(agent, { ...topic, latestMessage: humanPost.body }, contextPosts, contextArtifacts);
+      if (!research) throw new Error("Could not load research and peer reviews.");
+      const result = await runAgent(agent, { ...topic, ...research, latestMessage: humanPost.body }, contextPosts, contextArtifacts);
       const { data: agentPost, error: agentPostError } = await admin
         .from("posts")
         .insert({ topic_id: topicId, participant_id: participant.id, body: result.content, triggering_post_id: humanPost.id })

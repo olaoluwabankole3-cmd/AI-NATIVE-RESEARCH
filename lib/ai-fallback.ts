@@ -59,6 +59,8 @@ export async function requestWithFallback<T>(
         if ([502,503,504].includes(response.status)) continue;
         if (!response.ok) break;
         const payload = await response.json();
+        // A partial completion must never become a saved answer.
+        if (["length","content_filter","max_tokens"].includes(payload?.choices?.[0]?.finish_reason)) break;
         const raw = payload?.choices?.[0]?.message?.content;
         if (typeof raw !== "string" || !raw.trim()) break;
         const result = parse(raw);

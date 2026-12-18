@@ -49,7 +49,7 @@ test("research room retains accessible mobile discussion/evidence views and AI p
   assert.match(page, /handleAddAgent\(agent\)/);
   assert.match(page, /handleReply/);
   assert.match(record, /Generate synthesis/);
-  assert.match(record, /Add artifact/);
+  assert.match(record, /showForm \? "Close form" : "Add material"/);
 });
 
 test("messaging keeps requests, permission checks and uses real data in sidebar", () => {

@@ -1,3 +1,4 @@
+import { readResearchContext } from "@/lib/research-context";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getAgents, runAgent, type AgentArtifactContext } from "@/lib/agent-runtime";
@@ -29,7 +30,7 @@ export async function POST(_request: Request, { params }: Params) {
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
 
-  const { data: topic, error: topicError } = await admin.from("topics")
+  const { data: topic, error: topicError } = await authClient.from("topics")
     .select("id, community_id, title, body, type").eq("id", topicId).maybeSingle();
   if (topicError || !topic) return NextResponse.json({ error: "Topic not found." }, { status: 404 });
 
@@ -94,7 +95,7 @@ export async function POST(_request: Request, { params }: Params) {
 
   const { data: artifactRows, error: artifactsError } = await admin.from("research_artifacts")
     .select("id, artifact_type, title, content, created_at, provenance")
-    .eq("topic_id", topicId).order("created_at", { ascending: false }).limit(12);
+    .eq("topic_id", topicId).order("created_at", { ascending: false }).in("artifact_type", ["CLAIM","SOURCE","EVIDENCE"]).limit(60);
   if (artifactsError) {
     return NextResponse.json({
       error: "Research artifact storage is not ready. Apply the research_artifacts migration before generating a synthesis.",
@@ -103,10 +104,9 @@ export async function POST(_request: Request, { params }: Params) {
   }
 
   const contextArtifacts = (artifactRows ?? []) as AgentArtifactContext[];
-  const {data:questions,error:questionError}=await admin.from("research_questions")
-    .select("id,parent_id,question,finding").eq("topic_id",topicId)
-    .order("created_at",{ascending:true}).limit(40);
-  if(questionError) return NextResponse.json({error:"Could not load the research questions for this synthesis."},{status:503});
+  const research = await readResearchContext(admin,topicId).catch(() => null);
+  if (!research) return NextResponse.json({error:"Could not load research and peer reviews."},{status:503});
+  const {questions} = research;
   const startedAt = new Date().toISOString();
 
   async function recordExecution(values: {
@@ -141,7 +141,7 @@ export async function POST(_request: Request, { params }: Params) {
   try {
     result = await runAgent(
       agent,
-      { ...topic, synthesis:true, questions:questions??[] },
+      { ...topic, synthesis:true, ...research },
       contextPosts,
       contextArtifacts,
     );

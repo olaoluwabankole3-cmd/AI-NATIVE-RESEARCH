@@ -1,3 +1,4 @@
+import { readResearchContext } from "@/lib/research-context";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getAgents, runAgent, type AgentArtifactContext } from "@/lib/agent-runtime";
@@ -37,7 +38,7 @@ export async function POST(_request: Request, { params }: Params) {
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
 
-  const { data: topic, error: topicError } = await admin.from("topics")
+  const { data: topic, error: topicError } = await authClient.from("topics")
     .select("id, community_id, title, body, type").eq("id", topicId).maybeSingle();
   if (topicError || !topic) return NextResponse.json({ error: "Topic not found." }, { status: 404 });
 
@@ -138,12 +139,14 @@ export async function POST(_request: Request, { params }: Params) {
     .select("id, artifact_type, title, content, created_at, provenance")
     .eq("topic_id", topicId)
     .order("created_at", { ascending: false })
-    .limit(12);
+    .in("artifact_type", ["CLAIM","SOURCE","EVIDENCE"]).limit(60);
 
   if (artifactsError && !isMissingArtifactsTable(artifactsError)) {
     return NextResponse.json({ error: artifactsError.message }, { status: 500 });
   }
 
+  const research = topic.type === "RESEARCH"
+    ? await readResearchContext(admin,topicId).catch(() => null) : {};
   const contextArtifacts = (artifactRows ?? []) as AgentArtifactContext[];
   const startedAt = new Date().toISOString();
 
@@ -177,7 +180,8 @@ export async function POST(_request: Request, { params }: Params) {
 
   let result;
   try {
-    result = await runAgent(agent, topic, contextPosts, contextArtifacts);
+    if (!research) throw new Error("Could not load research and peer reviews.");
+    result = await runAgent(agent, { ...topic, ...research }, contextPosts, contextArtifacts);
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Agent execution failed.";
     const executionLogged = await recordExecution({ status: "FAILED", errorMessage });

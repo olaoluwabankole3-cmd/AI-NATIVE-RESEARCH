@@ -59,7 +59,8 @@ test("personal messaging retains request, send and calling functionality", () =>
 
 test("community overview remains a working community, not a static mock", () => {
   assert.match(community, /converge-community-chat/);
-  assert.match(community, /<CommunityCallCard/);
+  assert.doesNotMatch(community, /<CommunityCallCard/);
+  assert.match(topic, /<TopicCallButton topicId=\{topic\.id\} mobile/);
   assert.match(community, /handleJoinPublic/);
   assert.match(community, /handleCreateTopic/);
   assert.match(community, /href=\{"\/topics\/" \+ topic\.id\}/);
