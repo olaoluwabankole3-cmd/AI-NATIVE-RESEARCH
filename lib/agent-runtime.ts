@@ -111,6 +111,23 @@ export function cohortChecks(text:string) {
     additionalToExceed:first>missing?null:first};
 }
 
+export function conflictsWithCohort(text:string, c:NonNullable<ReturnType<typeof cohortChecks>>) {
+  // Reject a second correction of reconciled counts, even if another
+  // sentence in the same response quotes the right numbers.
+  const normalized=text.toLowerCase().replace(/[\u2010-\u2015]/g,"-");
+  for (const m of normalized.matchAll(/\b(\d+)\s+(?:unique|audited|corrected|actual|valid|distinct)\s+(?:pass(?:es)?|success(?:es)?|responders)\b/g)) {
+    if(Number(m[1])!==c.success)return true;
+  }
+  for(const m of normalized.matchAll(/\b(?:leaving|yielding|reducing (?:the )?(?:unique )?(?:pass )?count to|brings? (?:the )?total to)\s+(\d+)\s*(?:\/|out of)\s*(\d+)/g)){
+    if(Number(m[2])===c.total)continue;
+    if(Number(m[1])!==c.success||Number(m[2])!==c.observed)return true;
+  }
+  for(const m of normalized.matchAll(/\binflat\w*\b[^.!?\n]{0,70}?(\d+(?:\.\d+)?)\s*%[^.!?\n]{0,30}?\bto\s+(\d+(?:\.\d+)?)\s*%/g)){
+    if(Number(m[1])>Number(m[2]))return true;
+  }
+  return false;
+}
+
 export async function runAgent(
   agent: Agent,
   topic: Partial<ResearchContext> & { title: string; body: string; type?: string; latestMessage?: string; synthesis?:boolean },
@@ -182,6 +199,13 @@ export async function runAgent(
     if(!text || /(?:\b(?:and|so|because|which|the|or|with|but)|[,;:…-]|\.{3})$/i.test(text))return null;
     if(text.length>140 && !/[.!?。！？\])%”"]$/.test(text))return null;
     if(synthesis && evidence.length && !/\bE\d+\b/i.test(text))return null;
+    if(checks.length===1){
+      const c=checks[0];
+      if(conflictsWithCohort(text,c))return null;
+      const reconcile=synthesis || /reconcile|pass rate|defensible|duplicates?/i.test(currentQuestion);
+      if(reconcile && Number.isInteger(c.observedPercent) &&
+        !new RegExp("\\b"+c.observedPercent+"(?:\\.0+)?\\s*(?:%|percent\\b|per cent\\b)","i").test(text))return null;
+    }
     if(numericReview && checks.length===1){
       const c=checks[0];
       const digits=text.toLowerCase().replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,

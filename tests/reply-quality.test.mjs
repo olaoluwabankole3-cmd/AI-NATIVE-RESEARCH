@@ -108,6 +108,10 @@ test("binary cohort math checks different denominators and distinguishes a tie f
    observedPercent:70,minPercent:56,maxPercent:76,additionalToTie:2,additionalToExceed:3});
  assert.equal(runtime.cohortChecks(audit.replace("12 failed","10 failed")),undefined);
  assert.equal(runtime.cohortChecks("40 people responded."),undefined);
+ const c=runtime.cohortChecks(audit);
+ assert.equal(runtime.conflictsWithCohort("28 passed, leaving 25 unique passes.",c),true);
+ assert.equal(runtime.conflictsWithCohort("Duplicates inflate the reported 80% to 70%.",c),true);
+ assert.equal(runtime.conflictsWithCohort("28 unique passes. Duplicate entries inflated the rate from 70% to 80%.",c),false);
 });
 test("a revision requesting a threshold needs an answer beyond the tie",async t=>{
  const prompts=fake(t,["70% observed, 56% to 76%, 2 more to exceed [E1].",
