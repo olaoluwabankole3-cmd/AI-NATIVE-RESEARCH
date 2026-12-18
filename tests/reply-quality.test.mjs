@@ -115,10 +115,12 @@ test("binary cohort math checks different denominators and distinguishes a tie f
 });
 test("a revision requesting a threshold needs an answer beyond the tie",async t=>{
  const prompts=fake(t,["70% observed, 56% to 76%, 2 more to exceed [E1].",
-   "70% observed, 56% to 76%, two more to tie and three to exceed [E1]."]);
+   "The range includes the baseline, so improvement remains uncertain [E1]."]);
  const result=await runtime.runAgent(agents[0],{...topic,synthesis:true,
    reviews:[{verdict:"REQUIRES_REVISION",rationale:"Calculate the tipping point to exceed baseline."}]},
    [],[{...material[0],content:"50 subjects completed baseline and 30 passed. At follow-up 40 returned, 28 passed and 12 failed. Ten outcomes unknown."}]);
  assert.equal(result.provider,"gemini");
+ assert.match(result.content,/2 additional successes and exceeding it requires 3/);
+ assert.match(result.content,/-4 to \+16 percentage points/);
  assert.match(JSON.parse(prompts[0][1].content).calculations[0],/14 percentage points below to 6 percentage points above/);
 });

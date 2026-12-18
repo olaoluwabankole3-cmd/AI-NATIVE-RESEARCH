@@ -159,7 +159,37 @@ export async function runAgent(
   });
   const respondingToReview=reviews.length>0 && (synthesis || /review|revision|verdict/i.test(currentQuestion));
   const numericReview=respondingToReview && reviews.some(r=>/tipping.point|exceed|threshold/i.test(r.rationale));
+  // For a single, unambiguous cohort, render calculations from the record.
+  // Let the model interpret design and bias, without rewriting the numbers.
+  const c=checks.length===1?checks[0]:undefined;
+  const ledger=c && !questions.some(q=>q.finding) && (numericReview || (synthesis && !reviews.length)
+    || (!synthesis && /reconcile|defensible|range of plausible|pass rate/i.test(currentQuestion)));
+  const facts:string[]=[];
+  if(ledger && c){
+    const baseline=100*c.baseline/c.total;
+    const rate=(n:number)=>Number(n.toFixed(3))+"%";
+    const change=(n:number)=>{const d=Number((n-baseline).toFixed(3));return (d>0?"+":"")+d;};
+    const ref=" ["+c.source+"]";
+    const audit=evidence.find(e=>e.label===c.source)!;
+    const outcome=/\bpassed\b/i.test(audit.text)?"passed":"met the outcome";
+    facts.push("At follow-up, "+c.success+" of "+c.observed+" observed participants "+outcome+" ("+c.observedPercent+"%). The baseline was "+c.baseline+" of "+c.total+" ("+rate(baseline)+")"+ref+".");
+    // A discrepancy is reconciled only when another original record provides
+    // the corresponding raw numerator and the same denominator.
+    const duplicate=audit.text.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten) duplicate (?:pass )?entries\b/i);
+    const extra=duplicate && (Number(duplicate[1])||"zero one two three four five six seven eight nine ten".split(" ").indexOf(duplicate[1].toLowerCase()));
+    if(extra && extra>0){
+      const raw=c.success+extra;
+      const other=evidence.find(e=>e.label!==c.source&&new RegExp("\\b"+raw+" (?:pass )?entries for "+c.observed+"\\b","i").test(e.text));
+      if(other)facts.push("The "+raw+" entries ["+other.label+"] include "+extra+" duplicates. Removing them once gives the audited count of "+c.success+ref+".");
+    }
+    facts.push("With "+c.missing+" outcomes unknown, the full cohort could range from "+c.minPercent+"% to "+c.maxPercent+"%, a change of "+change(c.minPercent)+" to "+change(c.maxPercent)+" percentage points from baseline"+ref+".");
+    if(numericReview){
+      const threshold=(n:number|null)=>n===null?"is impossible with the missing outcomes":"requires "+n+" additional "+(n===1?"success":"successes");
+      facts.push("The reviewer requested a tipping-point analysis. Matching baseline "+threshold(c.additionalToTie)+" and exceeding it "+threshold(c.additionalToExceed)+ref+".");
+    }
+  }
   const userPrompt=JSON.stringify({
+    calculatedResults:facts,
     calculations:checks.map(c=>"["+c.source+"] "+c.success+" successes and "+c.failure+" failures among "+c.observed+
       " observed ("+c.observedPercent+"%). For all "+c.total+" participants the range is "+c.minPercent+"% to "+c.maxPercent+
       "%. If estimating uncertainty relative to the observed rate, this is "+Number((c.observedPercent-c.minPercent).toFixed(3))+
@@ -169,7 +199,7 @@ export async function runAgent(
     requirements:[
       ...(checks.length?["Use the supplied calculations without naming fields. Cite their underlying records. The success count already reconciles with failures. Duplicates inflate a count, removing them lowers it. Never treat the width of a range as a symmetric error margin."]:[]),
       ...(respondingToReview?["Start with the results requested in the review, then summarize the verdict. Give the calculated answers, not a to-do list."]:[]),
-      ...(numericReview?["Explicitly report observed percentage, full-cohort lower and upper percentages, additional successes to tie and additional successes to exceed (both as digits). Do not attribute the difference to the intervention."]:[])
+      ...(numericReview&&!ledger?["Explicitly report observed percentage, full-cohort lower and upper percentages, additional successes to tie and additional successes to exceed (both as digits). Do not attribute the difference to the intervention."]:[])
     ],
     topic:topic.title, description:topic.body,
     discussion:posts.filter(p=>!synthesis || !p.isAgent).map(p=>({speaker:p.isAgent?"AI specialist":"Member",text:p.body.slice(0,2500)})),
@@ -184,7 +214,7 @@ export async function runAgent(
       sources:topic.links?.filter(l=>l.question_id===q.id).map(l=>label(l.artifact_id)).filter(Boolean),
       finding:q.finding?.slice(0,900)})),
     currentQuestion:synthesis?undefined:currentQuestion,
-    task:synthesis?"Cover findings and disagreements. Resolve review requests and follow-ups with calculations. Cite original evidence. Aim for 180-320 words or fewer if sufficient.":"Answer currentQuestion completely. Prioritize the requested numbers and use complete sentences."
+    task:ledger?"The application will prepend the calculated results below verbatim. Write ONLY the qualitative interpretation, no numbers, digits, percentages or arithmetic except [E1] style citations. Explain whether the claim holds, explain uncertainty, evidence conflicts and causal limitations. Do not restate the calculations or count duplicates. Cite the study design source when applicable. If reviewed, address the verdict and remaining requests. No greeting, headings or praise.":synthesis?"Cover findings and disagreements. Resolve review requests and follow-ups with calculations. Cite original evidence. Aim for 180-320 words or fewer if sufficient.":"Answer currentQuestion completely. Prioritize the requested numbers and use complete sentences."
   });
   function readReply(raw:string) {
     // Reject references outside the supplied evidence and keep database IDs out of chat.
@@ -199,14 +229,14 @@ export async function runAgent(
     if(!text || /(?:\b(?:and|so|because|which|the|or|with|but)|[,;:…-]|\.{3})$/i.test(text))return null;
     if(text.length>140 && !/[.!?。！？\])%”"]$/.test(text))return null;
     if(synthesis && evidence.length && !/\bE\d+\b/i.test(text))return null;
-    if(checks.length===1){
+    if(!ledger && checks.length===1){
       const c=checks[0];
       if(conflictsWithCohort(text,c))return null;
       const reconcile=synthesis || /reconcile|pass rate|defensible|duplicates?/i.test(currentQuestion);
       if(reconcile && Number.isInteger(c.observedPercent) &&
         !new RegExp("\\b"+c.observedPercent+"(?:\\.0+)?\\s*(?:%|percent\\b|per cent\\b)","i").test(text))return null;
     }
-    if(numericReview && checks.length===1){
+    if(!ledger && numericReview && checks.length===1){
       const c=checks[0];
       const digits=text.toLowerCase().replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,
         word=>String("zero one two three four five six seven eight nine ten".split(" ").indexOf(word)));
@@ -215,7 +245,9 @@ export async function runAgent(
         .some(n=>n!==null&&!numbers.includes(n)))return null;
     }
     let invalid=false;
-    const rendered=text.replace(/\[\s*E(\d+)\s*\]|\bE(\d+)\b/gi,(_,a,b)=>{
+    if(ledger && /\d/.test(text.replace(/\bE\d+\b/gi,"")))return null;
+    const combined=ledger?facts.join(" ")+"\n\n"+text:text;
+    const rendered=combined.replace(/\[\s*E(\d+)\s*\]|\bE(\d+)\b/gi,(_,a,b)=>{
       const item=evidence[Number(a||b)-1];
       if(!item){invalid=true;return "";}
       return "["+item.title.slice(0,100)+"]";
@@ -225,7 +257,7 @@ export async function runAgent(
 
   // The replies route may run two agents sequentially within 60 seconds.
   const result = await requestWithFallback(providers, {
-    system:buildSystemPrompt(agent,synthesis,detailed||respondingToReview), user:userPrompt, temperature:0.3,
+    system:buildSystemPrompt(agent,synthesis,detailed||respondingToReview)+(ledger?"\nFINAL OUTPUT RULE: All calculations and numbers have already been printed by the application. Return only a short qualitative interpretation. No digits except citation labels. Never repeat quantities, rates or calculations. Include supporting evidence citations. This supersedes all earlier requirements to include numbers.":""), user:userPrompt, temperature:0.3,
     maxTokens:synthesis?2800:detailed?2100:1500, timeoutMs:synthesis?12000:6500, parse:readReply,
     unavailable:"No research provider returned a usable response."
   });
