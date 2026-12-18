@@ -216,6 +216,16 @@ export async function runAgent(
     currentQuestion:synthesis?undefined:currentQuestion,
     task:ledger?"The application will prepend the calculated results below verbatim. Write ONLY the qualitative interpretation, no numbers, digits, percentages or arithmetic except [E1] style citations. Explain whether the claim holds, explain uncertainty, evidence conflicts and causal limitations. Do not restate the calculations or count duplicates. Cite the study design source when applicable. If reviewed, address the verdict and remaining requests. No greeting, headings or praise.":synthesis?"Cover findings and disagreements. Resolve review requests and follow-ups with calculations. Cite original evidence. Aim for 180-320 words or fewer if sufficient.":"Answer currentQuestion completely. Prioritize the requested numbers and use complete sentences."
   });
+  const qualitativeInput=JSON.stringify({
+    subject:topic.title,description:topic.body,
+    memberRequest:synthesis?undefined:currentQuestion,
+    claims:claims.slice(0,12).map(a=>a.content.slice(0,600)),
+    records:evidence.map(({label,title,text})=>({label,title,text})),
+    reviews:reviews.map(r=>({decision:r.verdict.toLowerCase().replaceAll("_"," "),feedback:r.rationale.slice(0,1500)})),
+    questions:questions.map(q=>q.question),
+    calculatedResults:facts,
+    task:"A separate calculation section already answers the numerical questions above. Your only job is to write a self-contained paragraph about reliability. Explain which source is more reliable and why, what could bias the findings, and what can and cannot be concluded. Address any requested revisions. Never repeat the calculations. Use complete prose sentences with no quantities, no internal names and no markup except [E1] style source citations."
+  });
   const interpretationPrompt=[
     "You are a research specialist writing the interpretation that follows a separately displayed table of calculated results.",
     getVoiceProfile(agent),
@@ -257,8 +267,16 @@ export async function runAgent(
     let interpretation=text;
     if(ledger){
       const sentences=text.split(/(?<=[.!?])\s+|\n+/);
-      interpretation=sentences.filter(sentence=>!/\d/.test(sentence.replace(/\bE\d+\b/gi,""))).join(" ").trim();
-      if(interpretation.replace(/\[E\d+\]/gi,"").trim().length<40)return null;
+      interpretation=sentences.filter(sentence=>!/\d/.test(sentence.replace(/\bE\d+\b/gi,""))).join(" ").trim()
+        .replace(/\s*\[(?:peerReviews?|reviews?|calculations?|claims?)\]/gi,"")
+        .replace(/REQUIRES_REVISION/g,"requires revision");
+      if(interpretation.replace(/\[E\d+\]/gi,"").trim().length<40){
+        // A short response can still be useful if it restates the exact
+        // calculation. Never let conflicting counts override the record.
+        if(!c || conflictsWithCohort(text,c) || !text.includes(String(c.observedPercent)) ||
+          !text.includes(String(c.success)) || !text.includes(String(c.observed)))return null;
+        interpretation=text;
+      }
     }
     const combined=ledger?facts.join(" ")+"\n\n"+interpretation:text;
     const rendered=combined.replace(/\[\s*E(\d+)\s*\]|\bE(\d+)\b/gi,(_,a,b)=>{
@@ -272,7 +290,7 @@ export async function runAgent(
   // The replies route may run two agents sequentially within 60 seconds.
   const result = await requestWithFallback(providers, {
     system:ledger?interpretationPrompt:buildSystemPrompt(agent,synthesis,detailed||respondingToReview),
-    user:userPrompt, temperature:ledger?0.1:0.3,
+    user:ledger?qualitativeInput:userPrompt, temperature:ledger?0.1:0.3,
     maxTokens:synthesis?2800:detailed?2100:1500, timeoutMs:synthesis?12000:6500, parse:readReply,
     unavailable:"No research provider returned a usable response."
   });

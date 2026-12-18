@@ -122,5 +122,5 @@ test("a revision requesting a threshold needs an answer beyond the tie",async t=
  assert.equal(result.provider,"gemini");
  assert.match(result.content,/2 additional successes and exceeding it requires 3/);
  assert.match(result.content,/-4 to \+16 percentage points/);
- assert.match(JSON.parse(prompts[0][1].content).calculations[0],/14 percentage points below to 6 percentage points above/);
+ assert.match(JSON.parse(prompts[0][1].content).calculatedResults[1],/-4 to \+16 percentage points/);
 });
