@@ -60,16 +60,18 @@ export async function getCommunityAccess(
 }
 
 export async function getTopicCommunityAccess(
+  viewer: SupabaseClient,
   admin: SupabaseClient,
   topicId: string,
   userId: string,
 ) {
-  const { data: topic, error } = await admin
+  // Past participation does not establish current permission. Apply the signed-in viewer’s RLS first.
+  const { data: topic, error } = await viewer
     .from("topics")
     .select("id, community_id, title, body, type")
     .eq("id", topicId)
     .maybeSingle();
-  if (error || !topic) return { topic: null, ...await getCommunityAccess(admin, "", userId), error };
+  if (error || !topic) return { topic:null, community:null, canParticipate:false, error };
   const access = await getCommunityAccess(admin, topic.community_id, userId);
   return { topic, ...access };
 }
