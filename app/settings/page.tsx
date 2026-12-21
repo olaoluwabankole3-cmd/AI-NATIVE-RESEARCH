@@ -134,6 +134,7 @@ export default function SettingsPage() {
               </div>
             </section>
 
+            <nav aria-label="Legal" className="mt-8 text-sm underline underline-offset-4"><Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms and Conditions</Link></nav>
             <section id="account-deletion" className="figma-settings-danger mt-11 scroll-mt-24 rounded-xl border border-red-300/20 bg-red-300/[0.025] p-5 sm:p-7">
               <p className="figma-settings-danger-label text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-200/75">Account management</p>
               <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">

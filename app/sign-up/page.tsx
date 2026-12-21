@@ -144,6 +144,7 @@ export default function SignUpPage() {
                 <p className="mt-3 text-[13px] leading-6 text-white/50">A place for your questions, conversations, and discoveries.</p>
               </div>
 
+              <p className="mb-5 text-[13px] leading-6 text-white/85">By creating an account, you confirm you are 18 or older and agree to the <Link href="/terms" target="_blank" rel="noopener" className="underline">Terms and Conditions</Link>. See our <Link href="/privacy" target="_blank" rel="noopener" className="underline">Privacy Policy</Link>.</p>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>

@@ -21,7 +21,7 @@ export function MarketingFooter() {
       </div>
       <div className="marketing-footer__bottom">
         <span>© {new Date().getFullYear()} Converge</span>
-        <span>Thoughtful collaboration. Clearer outcomes.</span>
+        <span style={{color:"#d4e6dc",fontSize:14,textDecoration:"underline",textUnderlineOffset:4}}><Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms and Conditions</Link></span>
       </div>
     </footer>
   );

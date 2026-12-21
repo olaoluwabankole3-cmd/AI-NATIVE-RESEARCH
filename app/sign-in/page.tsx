@@ -128,6 +128,7 @@ export default function SignInPage() {
                 <p className="mt-3 text-[13px] leading-6 text-white/50">Sign in to pick up where your curiosity left off.</p>
               </div>
 
+              <p className="mb-5 text-[13px] leading-6 text-white/85">Read our <Link href="/terms" target="_blank" rel="noopener" className="underline">Terms and Conditions</Link>. See our <Link href="/privacy" target="_blank" rel="noopener" className="underline">Privacy Policy</Link>.</p>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>
