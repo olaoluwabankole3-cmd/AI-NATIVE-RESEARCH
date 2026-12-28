@@ -1,5 +1,30 @@
 # Converge database access review • 28 December 2026
 
+## Evening check after adult registration went live
+
+The active signup trigger now requires a registration check for each new user.
+The social access test issues checks for three synthetic addresses inside the
+rollback transaction. Run scripts/social-access-rollback-test.sql and
+scripts/verify-adult-registration.sql separately as complete transactions.
+Both passed. Profile row and summary visibility were checked as a guest,
+another member and the owner. No synthetic accounts remained.
+
+All 46 public tables had RLS enabled with 84 policies in total. The 14
+public tables without policies and the new private.registration_checks
+table use default denial for browser roles. Neither browser role owns
+these tables or has RLS bypass. Neither may issue registration checks.
+The 25 member grants and one guest grant below remain. These cover 25
+distinct elevated functions, all with an empty search path. The guest
+grant is for get_profile_social_summary. The regression tests cover the
+social subset, not every possible call to all 25 functions.
+
+Both storage buckets serve public images. The avatar and organization
+asset policies restrict writes to the respective principal. Profile
+visibility does not revoke an existing public image URL. Keep confidential
+files out of these buckets.
+
+## Earlier permissions migration
+
 Production migration 20261228130323. Application base 62fe56e. The 28 original role grants cover 27 distinct functions. All have application callers. The public profile summary has two grants. All functions pin an empty search path. The same 28 execute grants remain, with two functions now running under the caller's own permissions. No new client permissions were granted.
 
 ## Decisions by workflow
