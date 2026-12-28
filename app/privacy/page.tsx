@@ -13,7 +13,7 @@ const sections = [
   [
     "2. Accounts and invitations",
     "We use your email address, account identifier, sign-in method and verification records to create and protect your account. If you use a password, Supabase manages password authentication. You may also choose a display name, profile photo and biography.",
-    "When you use a community invitation, we may process the invite link, your account ID and your membership request so the community can manage access. We may keep a record of any confirmations you provide, including the date and policy version. The beta is for adults aged 18 or older."
+    "When you use a community invitation, we may process the invite link, your account ID and your membership request so the community can manage access. For new registrations, we use your date of birth to check your age without saving the date. We temporarily match a coded email address to your sign-in method for five minutes. We keep the time of your adult declaration and the terms version with your account. The beta is for adults aged 18 or older."
   ],
   [
     "3. Signing in with Google",

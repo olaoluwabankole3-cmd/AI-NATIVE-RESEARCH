@@ -13,6 +13,8 @@ function safePostSignInDestination(): string {
 }
 
 export default function SignUpPage() {
+  const birth = useRef<HTMLInputElement>(null);
+  const address = useRef<HTMLInputElement>(null);
   const adult = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const supabase = createClient();
@@ -24,6 +26,20 @@ export default function SignUpPage() {
   const [success, setSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  async function checkAge(provider: "email" | "google") {
+    const response = await fetch("/api/auth/registration", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider, email: email.trim(), birthDate: birth.current?.value,
+        accepted: adult.current?.checked === true }),
+    });
+    const result = await response.json();
+    if (!response.ok || (provider === "email" ? !result.ticket : result.ok !== true)) {
+      setMessage(result.error || "Please check your registration details.");
+      return null;
+    }
+    return result;
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,14 +61,16 @@ export default function SignUpPage() {
     const destination = safePostSignInDestination();
     const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`;
     try {
+      const check = await checkAge("email");
+      if (!check) return;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo },
+        options: { emailRedirectTo, data: { converge_signup_ticket: check.ticket } },
       });
 
       if (error) {
-        setMessage(error.message);
+        setMessage(error.status === 500 ? "Registration could not finish. Please check your details and try again." : error.message);
         return;
       }
       if (data.session && data.user) {
@@ -70,7 +88,7 @@ export default function SignUpPage() {
   }
 
   async function continueWithGoogle() {
-    if (!adult.current?.reportValidity()) return;
+    if (!address.current?.reportValidity() || !birth.current?.reportValidity() || !adult.current?.reportValidity()) return;
     setLoading(true);
     setMessage("");
     setSuccess(false);
@@ -78,11 +96,12 @@ export default function SignUpPage() {
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`;
 
     try {
+      if (!await checkAge("google")) return;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo,
-          queryParams: { prompt: "select_account" },
+          queryParams: { prompt: "select_account", login_hint: email.trim() },
         },
       });
       if (error) setMessage(error.message);
@@ -152,6 +171,7 @@ export default function SignUpPage() {
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>
                   <input
+                    ref={address}
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     type="email"
@@ -161,6 +181,35 @@ export default function SignUpPage() {
                     className="h-[52px] w-full rounded-[13px] border border-white/[0.11] bg-[#0b1110]/80 px-4 text-[13px] text-white outline-none transition placeholder:text-white/25 hover:border-white/20 focus:border-[#a4edc1]/65 focus:ring-4 focus:ring-emerald-200/[0.06]"
                   />
                 </label>
+
+                <label className="block">
+                  <span className="mb-2 block text-[12px] font-semibold text-white/80">Date of birth</span>
+                  <input ref={birth} type="date" required autoComplete="bday" min="1900-01-01"
+                    aria-describedby="birth-help"
+                    className="block h-[52px] w-full min-w-0 rounded-[13px] border border-white/20 bg-[#0b1110]/80 px-4 text-sm text-white [color-scheme:dark]" />
+                  <span id="birth-help" className="mt-2 block text-xs leading-5 text-white/75">
+                    We check that you’re 18 or older without saving your birth date.
+                  </span>
+                </label>
+                <AdultConfirmation inputRef={adult} />
+                {message && <p role={success ? "status" : "alert"} className={`rounded-[12px] border px-4 py-3 text-[12px] leading-5 ${success ? "border-emerald-200/20 bg-emerald-200/[0.06] text-[#b9f2cd]" : "border-red-300/20 bg-red-300/[0.06] text-red-200"}`}>{message}</p>}
+
+                <button
+                  type="button"
+                  onClick={() => void continueWithGoogle()}
+                  disabled={loading}
+                  className="mt-4 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-white/[0.14] bg-white/[0.04] px-5 text-[13px] font-bold text-white/85 transition hover:border-white/25 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <svg viewBox="0 0 48 48" aria-hidden="true" className="size-[18px]">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)" />
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 38.03 46.98 31.97 46.98 24.55Z" />
+                    <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.93 23.93 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z" />
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
+                  </svg>
+                  Continue with Google
+                </button>
+                <p className="text-center text-xs leading-5 text-white/75">Choose the Google account matching the email above.</p>
+                <p className="border-t border-white/15 pt-4 text-sm font-semibold">Or create a password</p>
 
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Password</span>
@@ -200,29 +249,11 @@ export default function SignUpPage() {
                   </span>
                 </label>
 
-                <AdultConfirmation inputRef={adult} />
-                {message && <p role={success ? "status" : "alert"} className={`rounded-[12px] border px-4 py-3 text-[12px] leading-5 ${success ? "border-emerald-200/20 bg-emerald-200/[0.06] text-[#b9f2cd]" : "border-red-300/20 bg-red-300/[0.06] text-red-200"}`}>{message}</p>}
-
                 <button type="submit" disabled={loading} className="group mt-2 flex h-[53px] w-full items-center justify-center gap-3 rounded-full bg-[#a4edc1] px-5 text-[13px] font-extrabold text-[#102219] shadow-[0_10px_30px_rgba(119,222,158,0.12)] transition hover:-translate-y-0.5 hover:bg-[#c1f7d3] hover:shadow-[0_14px_36px_rgba(119,222,158,0.2)] disabled:cursor-not-allowed disabled:opacity-60">
                   {loading ? "Creating your account…" : "Create your Converge account"}
                   {!loading && <span aria-hidden="true" className="text-[17px] transition group-hover:translate-x-1">↗</span>}
                 </button>
               </form>
-
-              <button
-                type="button"
-                onClick={() => void continueWithGoogle()}
-                disabled={loading}
-                className="mt-4 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-white/[0.14] bg-white/[0.04] px-5 text-[13px] font-bold text-white/85 transition hover:border-white/25 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <svg viewBox="0 0 48 48" aria-hidden="true" className="size-[18px]">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)" />
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 38.03 46.98 31.97 46.98 24.55Z" />
-                  <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.75-4.59l-7.98-6.19A23.93 23.93 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z" />
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
-                </svg>
-                Continue with Google
-              </button>
 
               <div className="my-6 flex items-center gap-3 text-[10px] text-white/25"><span className="h-px flex-1 bg-white/[0.09]" /><span>BETTER QUESTIONS. SHARED UNDERSTANDING.</span><span className="h-px flex-1 bg-white/[0.09]" /></div>
 

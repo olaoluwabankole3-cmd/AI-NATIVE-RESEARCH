@@ -18,7 +18,7 @@ function LoginAlert({ message }: { message: string }) {
 
 function CallbackAlert() {
   const authError = useSearchParams().get("auth_error");
-  if (authError === "provider") return <LoginAlert message="Google sign-in could not be completed. Check that Google is enabled for Converge Auth, then try again." />;
+  if (authError === "provider") return <LoginAlert message="Google sign-in didn’t finish. New here? Choose Create account, enter your date of birth and select the same Google email within five minutes." />;
   if (authError === "configuration") return <LoginAlert message="Converge authentication is not fully configured. Please contact the platform administrator." />;
   if (authError === "callback") return <LoginAlert message="We could not complete sign-in. Please try again." />;
   return null;
