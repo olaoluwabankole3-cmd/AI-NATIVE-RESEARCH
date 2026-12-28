@@ -1,9 +1,9 @@
 "use client";
 
 import { AdultConfirmation } from "@/components/adult-confirmation";
-import { FormEvent, useRef, useEffect, useState } from "react";
+import { FormEvent, useRef, Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { authDestinationFromSearch } from "@/lib/auth/destination";
 import { WordParticles } from "@/components/word-particles";
@@ -12,22 +12,27 @@ function safePostSignInDestination(): string {
   return authDestinationFromSearch(window.location.search, window.location.origin);
 }
 
+function LoginAlert({ message }: { message: string }) {
+  return <p role="alert" className="rounded-[12px] border border-red-300/20 bg-red-300/[0.06] px-4 py-3 text-[12px] leading-5 text-red-200">{message}</p>;
+}
+
+function CallbackAlert() {
+  const authError = useSearchParams().get("auth_error");
+  if (authError === "provider") return <LoginAlert message="Google sign-in could not be completed. Check that Google is enabled for Converge Auth, then try again." />;
+  if (authError === "configuration") return <LoginAlert message="Converge authentication is not fully configured. Please contact the platform administrator." />;
+  if (authError === "callback") return <LoginAlert message="We could not complete sign-in. Please try again." />;
+  return null;
+}
+
 export default function SignInPage() {
   const adult = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const supabase = createClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
-  useEffect(() => {
-    const authError = new URLSearchParams(window.location.search).get("auth_error");
-    if (authError === "provider") setMessage("Google sign-in could not be completed. Check that Google is enabled for Converge Auth, then try again.");
-    else if (authError === "configuration") setMessage("Converge authentication is not fully configured. Please contact the platform administrator.");
-    else if (authError === "callback") setMessage("We could not complete sign-in. Please try again.");
-  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -165,7 +170,9 @@ export default function SignInPage() {
 
                 <div className="text-right"><Link href="/forgot-password" className="text-[12px] font-semibold text-[#a4edc1] transition hover:text-white">Forgot password?</Link></div>
 
-                {message && <p role="alert" className="rounded-[12px] border border-red-300/20 bg-red-300/[0.06] px-4 py-3 text-[12px] leading-5 text-red-200">{message}</p>}
+                {message === null ? (
+                  <Suspense fallback={null}><CallbackAlert /></Suspense>
+                ) : message ? <LoginAlert message={message} /> : null}
 
                 <button type="submit" disabled={loading} className="group flex h-[53px] w-full items-center justify-center gap-3 rounded-full bg-[#a4edc1] px-5 text-[13px] font-extrabold text-[#102219] shadow-[0_10px_30px_rgba(119,222,158,0.12)] transition hover:-translate-y-0.5 hover:bg-[#c1f7d3] hover:shadow-[0_14px_36px_rgba(119,222,158,0.2)] disabled:cursor-not-allowed disabled:opacity-60">
                   {loading ? "Signing you in…" : "Sign in to Converge"}
