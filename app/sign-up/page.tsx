@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { AdultConfirmation } from "@/components/adult-confirmation";
+import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +13,7 @@ function safePostSignInDestination(): string {
 }
 
 export default function SignUpPage() {
+  const adult = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const supabase = createClient();
   const [email, setEmail] = useState("");
@@ -25,6 +27,7 @@ export default function SignUpPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!adult.current?.reportValidity()) return;
     setMessage("");
     setSuccess(false);
 
@@ -67,6 +70,7 @@ export default function SignUpPage() {
   }
 
   async function continueWithGoogle() {
+    if (!adult.current?.reportValidity()) return;
     setLoading(true);
     setMessage("");
     setSuccess(false);
@@ -141,10 +145,9 @@ export default function SignUpPage() {
                 <div className="mb-6 grid size-12 place-items-center rounded-[16px] border border-emerald-200/20 bg-emerald-200/[0.08] text-[21px] text-[#a4edc1]">✳</div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a4edc1]">Start exploring</p>
                 <h2 className="mt-3 text-[34px] font-bold leading-tight tracking-[-0.065em] sm:text-[39px]">Create your account.</h2>
-                <p className="mt-3 text-[13px] leading-6 text-white/50">A place for your questions, conversations, and discoveries.</p>
+                <p className="mt-3 text-[13px] leading-6 text-white/50">Anyone aged 18 or older can join without an invitation. Private communities still require approval.</p>
               </div>
 
-              <p className="mb-5 text-[13px] leading-6 text-white/85">By creating an account, you confirm you are 18 or older and agree to the <Link href="/terms" target="_blank" rel="noopener" className="underline">Terms and Conditions</Link>. See our <Link href="/privacy" target="_blank" rel="noopener" className="underline">Privacy Policy</Link>.</p>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>
@@ -197,6 +200,7 @@ export default function SignUpPage() {
                   </span>
                 </label>
 
+                <AdultConfirmation inputRef={adult} />
                 {message && <p role={success ? "status" : "alert"} className={`rounded-[12px] border px-4 py-3 text-[12px] leading-5 ${success ? "border-emerald-200/20 bg-emerald-200/[0.06] text-[#b9f2cd]" : "border-red-300/20 bg-red-300/[0.06] text-red-200"}`}>{message}</p>}
 
                 <button type="submit" disabled={loading} className="group mt-2 flex h-[53px] w-full items-center justify-center gap-3 rounded-full bg-[#a4edc1] px-5 text-[13px] font-extrabold text-[#102219] shadow-[0_10px_30px_rgba(119,222,158,0.12)] transition hover:-translate-y-0.5 hover:bg-[#c1f7d3] hover:shadow-[0_14px_36px_rgba(119,222,158,0.2)] disabled:cursor-not-allowed disabled:opacity-60">

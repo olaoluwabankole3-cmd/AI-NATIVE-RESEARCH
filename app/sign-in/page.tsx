@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { AdultConfirmation } from "@/components/adult-confirmation";
+import { FormEvent, useRef, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +13,7 @@ function safePostSignInDestination(): string {
 }
 
 export default function SignInPage() {
+  const adult = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const supabase = createClient();
   const [email, setEmail] = useState("");
@@ -52,6 +54,7 @@ export default function SignInPage() {
   }
 
   async function continueWithGoogle() {
+    if (!adult.current?.reportValidity()) return;
     setLoading(true);
     setMessage("");
     const destination = safePostSignInDestination();
@@ -128,7 +131,6 @@ export default function SignInPage() {
                 <p className="mt-3 text-[13px] leading-6 text-white/50">Sign in to pick up where your curiosity left off.</p>
               </div>
 
-              <p className="mb-5 text-[13px] leading-6 text-white/85">Read our <Link href="/terms" target="_blank" rel="noopener" className="underline">Terms and Conditions</Link>. See our <Link href="/privacy" target="_blank" rel="noopener" className="underline">Privacy Policy</Link>.</p>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <label className="block">
                   <span className="mb-2.5 block text-[12px] font-semibold text-white/75">Email address</span>
@@ -170,6 +172,8 @@ export default function SignInPage() {
                   {!loading && <span aria-hidden="true" className="text-[17px] transition group-hover:translate-x-1">↗</span>}
                 </button>
               </form>
+
+              <AdultConfirmation inputRef={adult} />
 
               <button
                 type="button"
